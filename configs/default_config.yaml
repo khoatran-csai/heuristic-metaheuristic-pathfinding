@@ -1,0 +1,58 @@
+seed: 42
+
+environment:
+  allow_corner_cutting: false
+
+planners:
+  astar:
+    record_visited: true
+
+  thetastar:
+    record_visited: true
+
+  aco:
+    n_ants: 30
+    n_iterations: 100
+    max_steps: 500
+    alpha: 1.0
+    beta: 2.0
+    rho: 0.1
+    tau_min: 0.01
+    tau_max: 10.0
+    q0: 0.2
+
+  hybrid_aco:
+    n_ants: 30
+    n_iterations: 100
+    max_steps: 500
+    alpha: 1.0
+    beta: 3.0
+    rho: 0.1
+    tau_min: 0.01
+    tau_max: 10.0
+    q0: 0.3
+
+  ga:
+    population_size: 60
+    n_generations: 150
+    crossover_rate: 0.85
+    mutation_rate: 0.15
+    tournament_size: 3
+    n_waypoints: 8
+
+  spso_3d:
+    n_particles: 50
+    n_iterations: 200
+    n_waypoints: 10
+    w: 0.729
+    c1: 1.494
+    c2: 1.494
+    h_min: 10.0
+    h_max: 150.0
+    phi_max_deg: 45.0
+    psi_max_deg: 45.0
+    weights:
+      length: 5.0
+      threat: 100.0
+      altitude: 10.0
+      smoothness: 1.0

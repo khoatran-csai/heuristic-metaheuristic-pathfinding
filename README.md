@@ -1,0 +1,102 @@
+# Topic 4: Metaheuristics vs. Heuristic Search
+
+Benchmarking framework for **Advanced Algorithms — Topic 4**, comparing deterministic graph search (`A*`, `Theta*`) against nature-inspired metaheuristics (`ACO`, `Hybrid A*-ACO`, `GA`) on 2D MovingAI grids, with a 3D UAV extension (`SPSO`) on Digital Elevation Models (DEM).
+
+---
+
+## 1. Environment Setup
+
+### Option A — Conda (Recommended)
+```bash
+conda env create -f environment.yml
+conda activate topic4_planning
+```
+
+### Option B — Python `venv`
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+## 2. Benchmark Data Layout
+
+A sample 32×32 room map and scenario file are pre-bundled in `data/movingai/sample/`. Place downloaded benchmark files in the directories below:
+
+| Directory | Contents | Source |
+| :--- | :--- | :--- |
+| `data/movingai/room/` | MovingAI room maps (`.map`, `.map.scen`) | [movingai.com/benchmarks/grids](https://movingai.com/benchmarks/grids.html) |
+| `data/movingai/random/` | MovingAI random / city / game maps | [movingai.com/benchmarks/grids](https://movingai.com/benchmarks/grids.html) |
+| `data/dem_3d/` | 3D terrain DEM files (`.npy`, `.mat`) | [github.com/duongpm/SPSO](https://github.com/duongpm/SPSO) |
+
+> **Coordinate convention:** MovingAI `.scen` files store `(col, row)` (`x, y`). `ScenarioEntry.start` and `ScenarioEntry.goal` convert these automatically to internal `(row, col)` indexing. Diagonal corner cutting is disabled by default (`allow_corner_cutting: false`).
+
+---
+
+## 3. Quickstart
+
+### Run `A*` Baseline (Terminal + Visualization)
+```bash
+# Terminal metrics + ASCII grid preview
+python main.py --planner astar --ascii
+
+# Terminal metrics + interactive matplotlib window
+python main.py --planner astar --visualize
+
+# Run a MovingAI scenario entry and save plot headlessly
+python main.py --planner astar --scen data/movingai/sample/sample_room.map.scen --scen-idx 3 --ascii --save-plot outputs/astar_sample.png
+```
+
+### Run Unit Tests
+```bash
+pytest tests/test_core.py -v
+```
+
+---
+
+## 4. Architecture Overview
+
+```text
+src_code/
+├── configs/default_config.yaml   # Seeds & algorithm hyperparameters
+├── data/                         # MovingAI (.map, .scen) & 3D DEM maps
+├── main.py                       # Unified CLI entrypoint
+├── src/
+│   ├── core/
+│   │   ├── base_env.py           # Abstract BaseEnvironment (is_valid, is_collision_free, distance)
+│   │   ├── base_planner.py       # Abstract BasePlanner (validates endpoints, profiles time & peak RAM)
+│   │   └── types.py              # PlanResult dataclass & state aliases
+│   ├── env/
+│   │   ├── grid_map.py           # [Ready] 8-connected MovingAI parser & Octile heuristic
+│   │   ├── line_of_sight.py      # [TODO]  Bresenham / supercover visibility check
+│   │   └── terrain_3d.py         # [TODO]  3D DEM & threat zone environment for UAV
+│   ├── planners/
+│   │   ├── astar.py              # [Ready] 8-connected A* baseline
+│   │   ├── thetastar.py          # [TODO]  Any-angle Theta* (subclasses AStarPlanner)
+│   │   ├── aco.py                # [TODO]  ACO & Hybrid A*-ACO
+│   │   ├── ga.py                 # [TODO]  Genetic Algorithm (2D grid)
+│   │   └── spso_uav3d.py         # [TODO]  Spherical PSO for 3D UAV path planning
+│   └── utils/
+│       ├── metrics.py            # Path length, optimality gap, [TODO] smoothness & clearance
+│       ├── stats.py              # Summary statistics (median/IQR/CI), [TODO] Wilcoxon test
+│       └── visualizer.py         # Terminal ASCII, 2D matplotlib, and 3D DEM plotters
+└── tests/test_core.py            # Unit tests for core contracts and A*
+```
+
+### Implementing a New Planner
+Every planner inherits from `BasePlanner` (or `AStarPlanner` for `Theta*`) and implements `_solve(start, goal, seed=None) -> PlanResult`. Calling `planner.plan(start, goal, seed)` automatically validates `start`/`goal` and populates `runtime_sec` and `peak_memory_mb`.
+
+---
+
+## 5. Implementation Checklist (`TODO` Targets)
+
+| Module | Owner | Task |
+| :--- | :--- | :--- |
+| `src/env/grid_map.py`, `src/planners/astar.py` | Member 1 | Core infra & `A*` baseline *(Implemented)* |
+| `src/env/line_of_sight.py`, `src/planners/thetastar.py` | Member 2 | Bresenham LOS & `Theta*` Path 2 relaxation |
+| `src/planners/aco.py` | Member 3 | `ACOPlanner` (MMAS/ACS) & `HybridAStarACOPlanner` |
+| `src/planners/ga.py` | Member 3 / 4 | Optional `GAPlanner` baseline on 2D grids |
+| `src/utils/metrics.py`, `src/utils/stats.py` | Member 4 | Path smoothness, clearance & Wilcoxon/Mann-Whitney tests |
+| `src/env/terrain_3d.py`, `src/planners/spso_uav3d.py` | Member 5 | 3D DEM segment checks & Spherical PSO (`SPSO-3D`) |
