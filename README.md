@@ -100,3 +100,43 @@ Every planner inherits from `BasePlanner` (or `AStarPlanner` for `Theta*`) and i
 | `src/planners/ga.py` | Member 3 / 4 | Optional `GAPlanner` baseline on 2D grids |
 | `src/utils/metrics.py`, `src/utils/stats.py` | Member 4 | Path smoothness, clearance & Wilcoxon/Mann-Whitney tests |
 | `src/env/terrain_3d.py`, `src/planners/spso_uav3d.py` | Member 5 | 3D DEM segment checks & Spherical PSO (`SPSO-3D`) |
+
+---
+
+## 6. Git Workflow (Team Collaboration)
+
+> Each member **must commit using their own Git account** (commit history is verified against the contribution table). Never push directly to `main`.
+
+### 1. Clone & Configure Identity
+```bash
+git clone <REPO_URL>
+cd <REPO_DIR>/src_code
+git config user.name "Your Name"
+git config user.email "your_email@example.com"
+```
+
+### 2. Create a Feature Branch
+```bash
+git checkout main
+git pull origin main
+git checkout -b feat/thetastar   # e.g., feat/aco, feat/spso-3d, feat/metrics
+```
+
+### 3. Develop, Test & Commit
+```bash
+pytest tests/test_core.py -v
+git status
+git add <modified_files>
+git commit -m "feat(thetastar): implement Bresenham line-of-sight and Path 2"
+git push -u origin feat/thetastar
+```
+
+### 4. Merge into `main`
+- **Recommended (GitHub / GitLab):** Open a Pull Request from `feat/<name>` → `main`, review, and merge.
+- **Local merge (if merging manually):**
+  ```bash
+  git checkout main
+  git pull origin main
+  git merge --no-ff feat/thetastar
+  git push origin main
+  ```

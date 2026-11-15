@@ -1,6 +1,13 @@
+# Python
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.DS_Store
-.env
 *.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Outputs & OS files
+outputs/
+.DS_Store
