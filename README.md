@@ -109,8 +109,8 @@ Every planner inherits from `BasePlanner` (or `AStarPlanner` for `Theta*`) and i
 
 ### 1. Clone & Configure Identity
 ```bash
-git clone <REPO_URL>
-cd <REPO_DIR>/src_code
+git clone https://github.com/khoatran-csai/heuristic-metaheuristic-pathfinding.git
+cd heuristic-metaheuristic-pathfinding
 git config user.name "Your Name"
 git config user.email "your_email@example.com"
 ```
