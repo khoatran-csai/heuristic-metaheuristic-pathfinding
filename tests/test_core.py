@@ -1,10 +1,13 @@
 import math
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from src.core.types import GridCoord
 from src.env.grid_map import GridMap2D
+from src.env.line_of_sight import has_line_of_sight
 from src.planners import AStarPlanner, ACOPlanner, ThetaStarPlanner
 
 SAMPLE_MAP = Path("data/movingai/sample/sample_room.map")
@@ -79,13 +82,90 @@ def test_astar_matches_sample_scenarios() -> None:
         assert math.isclose(res.cost, entry.optimal_length, rel_tol=1e-4, abs_tol=1e-4)
 
 
-@pytest.mark.skip(reason="TODO (Member 2): Enable after implementing Theta* & line-of-sight.")
 def test_thetastar_shorter_or_equal_than_astar() -> None:
     grid_map = GridMap2D.from_movingai_file(SAMPLE_MAP, allow_corner_cutting=False)
     astar_res = AStarPlanner(grid_map).plan((2, 2), (29, 29))
     theta_res = ThetaStarPlanner(grid_map).plan((2, 2), (29, 29))
     assert theta_res.success
     assert theta_res.cost <= astar_res.cost + 1e-9
+
+def test_line_of_sight_open_wall_and_squeeze() -> None:
+    """LOS is clear on open grids, blocked by walls and by diagonal corner squeezes."""
+    open_grid = GridMap2D(np.zeros((10, 10), dtype=bool))
+    assert has_line_of_sight(open_grid, (0, 0), (3, 7))
+
+    wall = np.zeros((3, 4), dtype=bool)
+    wall[1, 1] = True
+    assert not has_line_of_sight(GridMap2D(wall), (1, 0), (1, 3))
+
+    squeeze = np.array([[False, True], [True, False]], dtype=bool)
+    assert not has_line_of_sight(GridMap2D(squeeze), (0, 0), (1, 1))
+    assert has_line_of_sight(
+        GridMap2D(squeeze, allow_corner_cutting=True), (0, 0), (1, 1)
+    )
+
+
+def _segment_enters_cell(a: GridCoord, b: GridCoord, cell: GridCoord) -> bool:
+    """Exact test: does the open segment a-b pass through the interior of cell?"""
+    t0, t1 = Fraction(0), Fraction(1)
+    for p0, d, k in ((a[0], b[0] - a[0], cell[0]), (a[1], b[1] - a[1], cell[1])):
+        lo, hi = Fraction(2 * k - 1, 2), Fraction(2 * k + 1, 2)
+        if d == 0:
+            if not lo < p0 < hi:
+                return False
+            continue
+        ta, tb = sorted(((lo - p0) / d, (hi - p0) / d))
+        t0, t1 = max(t0, ta), min(t1, tb)
+    return t0 < t1
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_line_of_sight_never_crosses_a_wall(seed: int) -> None:
+    """Every accepted LOS segment avoids the interior of every blocked cell."""
+    grid = np.random.default_rng(seed).random((8, 8)) < 0.25
+    grid_map = GridMap2D(grid)
+    free = [(int(r), int(c)) for r, c in np.argwhere(~grid)]
+    blocked = [(int(r), int(c)) for r, c in np.argwhere(grid)]
+    for a in free:
+        for b in free:
+            if a == b or not has_line_of_sight(grid_map, a, b):
+                continue
+            assert not any(_segment_enters_cell(a, b, cell) for cell in blocked)
+
+
+def test_thetastar_straight_line_on_open_grid() -> None:
+    """On an open grid Theta* returns the single straight segment."""
+    open_grid = GridMap2D(np.zeros((10, 10), dtype=bool))
+    res = ThetaStarPlanner(open_grid).plan((0, 0), (3, 7))
+    assert res.success
+    assert res.path == [(0, 0), (3, 7)]
+    assert math.isclose(res.cost, math.sqrt(58))
+
+
+def test_thetastar_on_sample_scenarios() -> None:
+    """Theta* is never longer than A*, its cost equals its path length, and every leg is visible."""
+    grid_map = GridMap2D.from_movingai_file(SAMPLE_MAP, allow_corner_cutting=False)
+    astar = AStarPlanner(grid_map)
+    theta = ThetaStarPlanner(grid_map)
+
+    for entry in GridMap2D.load_movingai_scenarios(SAMPLE_SCEN):
+        astar_res = astar.plan(entry.start, entry.goal)
+        theta_res = theta.plan(entry.start, entry.goal)
+        assert theta_res.success
+        assert theta_res.path[0] == entry.start
+        assert theta_res.path[-1] == entry.goal
+        assert theta_res.cost <= astar_res.cost + 1e-9
+        legs = list(zip(theta_res.path[:-1], theta_res.path[1:]))
+        assert all(has_line_of_sight(grid_map, u, v) for u, v in legs)
+        length = sum(grid_map.distance(u, v) for u, v in legs)
+        assert math.isclose(theta_res.cost, length, rel_tol=1e-9)
+
+
+def test_thetastar_blocked_by_corner_squeeze() -> None:
+    """Theta* finds no path when the only route squeezes between two corners."""
+    squeeze = np.array([[False, True], [True, False]], dtype=bool)
+    res = ThetaStarPlanner(GridMap2D(squeeze)).plan((0, 0), (1, 1))
+    assert not res.success
 
 
 @pytest.mark.skip(reason="TODO (Member 3): Enable after implementing ACOPlanner.")

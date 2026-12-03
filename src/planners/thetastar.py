@@ -36,23 +36,16 @@ class ThetaStarPlanner(AStarPlanner):
         counter: count,
     ) -> None:
         """Relax vertex v via parent[u] if visible (Path 2), else via u (Path 1)."""
-        # TODO (Member 2 - Theta*): Implement Basic Theta* vertex update (Daniel et al., JAIR 2010):
-        #   parent_u = parent[u]
-        #   if parent_u is not None and has_line_of_sight(self.env, parent_u, v):
-        #       # Path 2: shortcut directly from parent_u to v using Euclidean distance
-        #       tentative_g = g_score[parent_u] + self.env.distance(parent_u, v)
-        #       candidate_parent = parent_u
-        #   else:
-        #       # Path 1: standard A* step through u
-        #       tentative_g = g_score[u] + step_cost
-        #       candidate_parent = u
-        #
-        #   if tentative_g < g_score.get(v, float("inf")):
-        #       g_score[v] = tentative_g
-        #       parent[v] = candidate_parent
-        #       h_val = self._heuristic(v, goal)
-        #       heapq.heappush(open_heap, (tentative_g + h_val, h_val, next(counter), v))
-        del u, v, step_cost, goal, g_score, parent, open_heap, counter, has_line_of_sight, heapq
-        raise NotImplementedError(
-            "TODO (Member 2): Implement Theta* Path 2 Line-of-Sight relaxation in _update_vertex()."
-        )
+        parent_u = parent[u]
+        if parent_u is not None and has_line_of_sight(self.env, parent_u, v):
+            tentative_g = g_score[parent_u] + self.env.distance(parent_u, v)
+            candidate_parent = parent_u
+        else:
+            tentative_g = g_score[u] + step_cost
+            candidate_parent = u
+
+        if tentative_g < g_score.get(v, float("inf")):
+            g_score[v] = tentative_g
+            parent[v] = candidate_parent
+            h_val = self._heuristic(v, goal)
+            heapq.heappush(open_heap, (tentative_g + h_val, h_val, next(counter), v))

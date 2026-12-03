@@ -70,11 +70,11 @@ src_code/
 │   │   └── types.py              # PlanResult dataclass & state aliases
 │   ├── env/
 │   │   ├── grid_map.py           # [Ready] 8-connected MovingAI parser & Octile heuristic
-│   │   ├── line_of_sight.py      # [TODO]  Bresenham / supercover visibility check
+│   │   ├── line_of_sight.py      # [Ready] Bresenham visibility check
 │   │   └── terrain_3d.py         # [TODO]  3D DEM & threat zone environment for UAV
 │   ├── planners/
 │   │   ├── astar.py              # [Ready] 8-connected A* baseline
-│   │   ├── thetastar.py          # [TODO]  Any-angle Theta* (subclasses AStarPlanner)
+│   │   ├── thetastar.py          # [Ready] Any-angle Theta* (subclasses AStarPlanner)
 │   │   ├── aco.py                # [TODO]  ACO & Hybrid A*-ACO
 │   │   ├── ga.py                 # [TODO]  Genetic Algorithm (2D grid)
 │   │   └── spso_uav3d.py         # [TODO]  Spherical PSO for 3D UAV path planning
@@ -82,7 +82,7 @@ src_code/
 │       ├── metrics.py            # Path length, optimality gap, [TODO] smoothness & clearance
 │       ├── stats.py              # Summary statistics (median/IQR/CI), [TODO] Wilcoxon test
 │       └── visualizer.py         # Terminal ASCII, 2D matplotlib, and 3D DEM plotters
-└── tests/test_core.py            # Unit tests for core contracts and A*
+└── tests/test_core.py            # Unit tests for core contracts, A*, LOS and Theta*
 ```
 
 ### Implementing a New Planner
@@ -95,7 +95,7 @@ Every planner inherits from `BasePlanner` (or `AStarPlanner` for `Theta*`) and i
 | Module | Owner | Task |
 | :--- | :--- | :--- |
 | `src/env/grid_map.py`, `src/planners/astar.py` | Member 1 | Core infra & `A*` baseline *(Implemented)* |
-| `src/env/line_of_sight.py`, `src/planners/thetastar.py` | Member 2 | Bresenham LOS & `Theta*` Path 2 relaxation |
+| `src/env/line_of_sight.py`, `src/planners/thetastar.py` | Member 2 | Bresenham LOS & `Theta*` Path 2 relaxation *(Implemented)* |
 | `src/planners/aco.py` | Member 3 | `ACOPlanner` (MMAS/ACS) & `HybridAStarACOPlanner` |
 | `src/planners/ga.py` | Member 3 / 4 | Optional `GAPlanner` baseline on 2D grids |
 | `src/utils/metrics.py`, `src/utils/stats.py` | Member 4 | Path smoothness, clearance & Wilcoxon/Mann-Whitney tests |
