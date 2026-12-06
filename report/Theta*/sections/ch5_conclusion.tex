@@ -1,0 +1,20 @@
+\chapter{Kết Luận}
+
+\section{Kết luận}
+
+\begin{itemize}
+  \item Theta* kế thừa khung A* và chỉ thay phép nới lỏng bằng kiểm tra LOS; nó complete nhưng không tối ưu: phản ví dụ $\CexSize\times\CexSize$ ở Mục~\ref{sec:cex} cho đường dài \CexTheta{} so với \CexOpt{} của đường thẳng hợp lệ.
+  \item Trên \MaiScen{} kịch bản MovingAI (họ room và random), A* khớp độ dài tối ưu của file \texttt{.scen} (sai lệch lớn nhất \MaiOptMaxDiff), và Theta* cho đường ngắn hơn và ít lần rẽ hơn A* rõ rệt: gap trung bình \MaiRoomGapMean\,\% (room) và \MaiRandomGapMean\,\% (random), không kịch bản nào dài hơn A*.
+  \item Trên bản đồ tự sinh nhỏ, Theta* gần mức tối ưu đồ thị tầm nhìn (gap trung bình \VisGapMean\,\%) nhưng chưa đạt tối ưu ở \VisGapPositive{} trên \VisPairs{} cặp.
+  \item Cái giá là thời gian và số đỉnh mở rộng: trên MovingAI, Theta* mở rộng nhiều đỉnh hơn A* và chậm hơn \MaiRuntimeRatio{} lần (trung bình tỷ lệ theo kịch bản); trong profile trên bản đồ tự sinh, \texttt{line\_of\_sight} là thành phần lớn nhất (\LosCumShare\,\% thời gian tích lũy).
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{enumerate}
+  \item \textbf{Phạm vi bản đồ}: số liệu chất lượng chỉ lấy từ 6 bản đồ MovingAI (3 room, 3 random) với một phần nhỏ kịch bản mỗi bản đồ, nên không đại diện cho cả bộ benchmark (bản đồ game, mê cung thật có thể cho kết quả khác). Phản ví dụ, so sánh với đồ thị tầm nhìn, thí nghiệm mở rộng và profile dùng \textbf{bản đồ tự sinh}, không phải MovingAI.
+  \item \textbf{LOS bằng Bresenham là bảo thủ và không đối xứng}: nó không bao giờ chấp nhận đoạn cắt qua tường (kiểm tra chính xác trên \GeoPairs{} cặp), nhưng bác bỏ \GeoRejectedPct\,\% cặp mà đoạn thẳng thực ra hợp lệ, cho kết quả khác nhau theo chiều ở \GeoAsymPct\,\% cặp, và có thể bác bỏ một đoạn trong khi đoạn dài hơn cùng hướng lại được chấp nhận (như ở phản ví dụ). Vì vậy đường Theta* luôn hợp lệ nhưng có thể dài hơn mức một LOS chính xác cho phép.
+  \item \textbf{Mức tối ưu tham chiếu} là đồ thị tầm nhìn trên tâm ô theo mô hình LOS, không phải đường ngắn nhất liên tục thực sự; gap thật so với tối ưu liên tục có thể khác.
+  \item \textbf{Lựa chọn heuristic Euclid} theo bài báo gốc làm Theta* mở rộng nhiều đỉnh hơn A* dùng octile; chúng tôi chưa tách riêng ảnh hưởng của heuristic và của LOS lên số đỉnh mở rộng và thời gian.
+  \item Độ dốc log-log dựa trên 5 kích thước và 3 cặp mỗi kích thước, cài đặt Python thuần, thời gian chạy dao động giữa các lần chạy. Không có phép đo độ dốc trên bản đồ MovingAI.
+\end{enumerate}
