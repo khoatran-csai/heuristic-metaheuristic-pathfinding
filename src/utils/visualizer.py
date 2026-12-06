@@ -155,26 +155,58 @@ def plot_3d_uav_result(
     grid_x, grid_y = np.meshgrid(xs, ys)
     ax.plot_surface(grid_x, grid_y, terrain_env.dem_matrix, cmap="terrain", alpha=0.75)
 
-    # TODO (Member 5 - SPSO 3D Visualization): Render cylindrical threat zones
-    #   from terrain_env.threats and overlay start, goal, and result.path in 3D.
+    # Infinite-height cylinders are clipped for display only, not for collision checks.
+    from matplotlib.lines import Line2D
+
+    display_top = float(terrain_env.dem_matrix.max() + terrain_env.h_max)
+    bottom = float(terrain_env.dem_matrix.min())
+    theta = np.linspace(0, 2*np.pi, 60)
+    for threat in terrain_env.threats:
+        top = min(threat.height, display_top)
+        if top <= bottom:
+            continue
+        radius = threat.radius + terrain_env.uav_diameter
+        angles, heights = np.meshgrid(theta, [bottom, top])
+        ax.plot_surface(threat.center_x + radius*np.cos(angles),
+                        threat.center_y + radius*np.sin(angles), heights,
+                        color="#ef4444", alpha=.25, shade=False)
+        for level in [bottom, top]:
+            ax.plot(threat.center_x + radius*np.cos(theta),
+                    threat.center_y + radius*np.sin(theta), level,
+                    color="#dc2626", linewidth=.8)
+        danger_radius = radius + terrain_env.danger_distance
+        ax.plot(threat.center_x + danger_radius*np.cos(theta),
+                threat.center_y + danger_radius*np.sin(theta), top,
+                color="#f59e0b", linestyle="--", linewidth=.9)
     if result.success and result.path:
         px = [p[0] for p in result.path]
         py = [p[1] for p in result.path]
         pz = [p[2] for p in result.path]
-        ax.plot(px, py, pz, color="red", linewidth=2.5, marker="o", markersize=3, label=result.planner_name)
+        ax.plot(px, py, pz, color="#2563eb", linewidth=2.5, marker="o", markersize=3, label=result.planner_name)
 
     ax.scatter(*start, color="green", s=80, label="Start")
     ax.scatter(*goal, color="gold", s=100, marker="*", label="Goal")
     ax.set_xlabel("X")
     ax.set_ylabel("Y")
-    ax.set_zlabel("Altitude Z")
-    ax.legend()
+    ax.set_zlabel("Absolute altitude Z")
+    ax.set_xlim(0, terrain_env.max_x)
+    ax.set_ylim(0, terrain_env.max_y)
+    ax.set_box_aspect((1, 1, .65))
+    ax.view_init(elev=35, azim=-65)
+    status = f"F = {result.cost:.2f}" if result.success else "No feasible path"
+    ax.set_title(f"{result.planner_name} | {status}")
+    handles, labels = ax.get_legend_handles_labels()
+    if terrain_env.threats:
+        handles.extend([Line2D([0], [0], color="#dc2626", lw=5, alpha=.5),
+                        Line2D([0], [0], color="#f59e0b", ls="--")])
+        labels.extend(["No-fly cylinder (R + D)", "Danger boundary (R + D + S)"])
+    ax.legend(handles, labels, loc="upper left", fontsize=8)
     fig.tight_layout()
 
     if save_path is not None:
         out_path = Path(save_path)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_path, dpi=150)
+        fig.savefig(out_path, dpi=300)
 
     if show:
         plt.show()
