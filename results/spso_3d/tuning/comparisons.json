@@ -1,0 +1,42 @@
+[
+  {
+    "terrain_seed": 901,
+    "baseline": "baseline",
+    "variant": "uniform_init",
+    "paired_successes": 5,
+    "wilcoxon_two_sided_p": 0.625,
+    "median_F_baseline_minus_variant": -19.92178496239694,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 1.0
+  },
+  {
+    "terrain_seed": 901,
+    "baseline": "baseline",
+    "variant": "low_inertia",
+    "paired_successes": 5,
+    "wilcoxon_two_sided_p": 0.4375,
+    "median_F_baseline_minus_variant": -31.26179082946726,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 1.0
+  },
+  {
+    "terrain_seed": 902,
+    "baseline": "baseline",
+    "variant": "uniform_init",
+    "paired_successes": 5,
+    "wilcoxon_two_sided_p": 0.625,
+    "median_F_baseline_minus_variant": -8.239588698547777,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 1.0
+  },
+  {
+    "terrain_seed": 902,
+    "baseline": "baseline",
+    "variant": "low_inertia",
+    "paired_successes": 5,
+    "wilcoxon_two_sided_p": 0.3125,
+    "median_F_baseline_minus_variant": -21.190778999773784,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 1.0
+  }
+]
