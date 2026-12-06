@@ -80,6 +80,36 @@ Use a virtual environment as above to avoid mixing system and user Matplotlib
 installations. In a restricted environment, set `MPLCONFIGDIR=/tmp/topic4-mpl`
 to keep the Matplotlib cache writable.
 
+#### Independent SPSO experiment pipeline
+
+`configs/spso_experiments.yaml` fixes three test terrains, 30 optimizer seeds and
+three variants: baseline, uniform initialization ablation and lower inertia.
+Each variant uses 20 particles × (60 iterations + initialization) = 1,220
+objective evaluations per run. The separate tuning terrains are 901 and 902.
+No configuration is selected using held-out test results.
+
+```bash
+python scripts/run_spso_experiments.py --phase tuning --output outputs/spso_tuning
+python scripts/run_spso_experiments.py --phase test --output outputs/spso_test
+# Regenerate tables/plots from saved runs without rerunning the optimizer:
+python scripts/run_spso_experiments.py --output outputs/spso_test --render-only
+```
+
+Use a new output directory for a new study; existing raw runs are never overwritten.
+`--runs 1` is a smoke check, not a 30-run evaluation. The pipeline saves a manifest,
+DEMs, every run (including failures), objective components, paths, convergence,
+CSV/JSON/LaTeX summaries and figures at 300 DPI. `comparisons.json` contains
+two-sided paired Wilcoxon tests with Holm adjustment across available comparisons;
+these tests use only seeds where both variants succeed, alongside separate success
+rates. The convergence median/IQR is plotted only after all 30 runs of that variant
+have feasible incumbents. Representative paths are selected nearest median F.
+
+For the exact package versions used for the TV5 experiment (Python 3.10), install
+`configs/requirements-spso-lock.txt` in a fresh virtual environment. Runtime includes
+`tracemalloc` overhead; reported memory is Python allocation peak, not process RSS.
+These experiments do not establish a comparison with A*/ACO or reproduce the
+paper's real DEM benchmark.
+
 ---
 
 ## 4. Architecture Overview

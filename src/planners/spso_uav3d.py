@@ -28,6 +28,9 @@ class SPSOUAV3DPlanner(BasePlanner):
         self.climb_change_max_rad = np.deg2rad(float(self.config.get('climb_change_max_deg', 45)))
         self.weights = {'length': 5., 'threat': 100., 'altitude': 10., 'smoothness': 1.}
         self.weights.update(self.config.get('weights', {}))
+        self.initialization = self.config.get('initialization', 'mixed')
+        if self.initialization not in ('mixed', 'uniform'):
+            raise ValueError('initialization must be mixed or uniform.')
         numbers = [self.w, self.w_damp, self.c1, self.c2, self.velocity_fraction,
                    self.phi_max_rad, self.psi_max_rad, self.climb_change_max_rad, *self.weights.values()]
         if not all(np.isfinite(numbers)) or min(numbers) < 0:
@@ -121,6 +124,8 @@ class SPSOUAV3DPlanner(BasePlanner):
 
     def _initialize(self, start, goal, lower, upper, rng):
         positions = rng.uniform(lower, upper, (self.n_particles, self.n_waypoints, 3))
+        if self.initialization == 'uniform':
+            return positions
         # Half of the swarm uses random smooth bows about the direct route.
         # This is a documented initialization bias; no other planner is called.
         a, b = np.asarray(start), np.asarray(goal)
