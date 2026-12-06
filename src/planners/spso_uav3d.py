@@ -159,6 +159,7 @@ class SPSOUAV3DPlanner(BasePlanner):
         best = positions.copy()
         best_keys = [(math.inf, math.inf)] * self.n_particles
         global_key, global_position = (math.inf, math.inf), positions[0].copy()
+        global_assessment = None
         history, violation_history = [], []
         vmax = self.velocity_fraction*(upper-lower)
         inertia = self.w
@@ -181,10 +182,12 @@ class SPSOUAV3DPlanner(BasePlanner):
                     best_keys[i], best[i] = key, positions[i].copy()
                 if key < global_key:
                     global_key, global_position = key, positions[i].copy()
+                    global_assessment = value
             history.append(global_key[1] if global_key[0] == 0 else math.inf)
             violation_history.append(global_key[0])
         path = self.spherical_to_cartesian(start, goal, global_position)
-        assessment = self.evaluate_path(path)
+        # Reuse the evaluated incumbent: don't spend an uncounted final evaluation.
+        assessment = global_assessment
         success = assessment['feasible']
         metadata = dict(seed=seed, **assessment, violation_history=violation_history,
                         model='absolute-z/elevation-from-xy/v1')

@@ -77,6 +77,18 @@ def test_stationary_and_westward_queries():
     assert west.success and west.cost == pytest.approx(180)
 
 
+def test_reported_budget_counts_every_candidate_evaluation(monkeypatch):
+    planner = SPSOUAV3DPlanner(flat(), config=dict(n_particles=4, n_iterations=2, n_waypoints=3))
+    evaluate = planner.evaluate_path
+    calls = []
+    def counted(path):
+        calls.append(path)
+        return evaluate(path)
+    monkeypatch.setattr(planner, 'evaluate_path', counted)
+    result = planner.plan((1, 1, 20), (30, 30, 20), seed=1)
+    assert result.function_evals == len(calls) == 12
+
+
 @pytest.mark.parametrize('config', [{'n_particles': 0}, {'n_iterations': -1},
                                    {'psi_max_deg': 90}, {'weights': {'length': 0}},
                                    {'w': math.nan}])

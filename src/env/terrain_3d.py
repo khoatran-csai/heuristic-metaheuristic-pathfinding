@@ -172,8 +172,10 @@ class Terrain3DEnv(BaseEnvironment):
         return total
 
     @classmethod
-    def from_npy(cls, filepath: Union[str, Path], **kwargs) -> "Terrain3DEnv":
-        return cls(np.load(filepath, allow_pickle=False), **kwargs)
+    def from_npy(cls, filepath: Union[str, Path], resolution: float = 1.,
+                 h_min: float = 10., h_max: float = 150.,
+                 threats: Optional[List[ThreatZone]] = None, **kwargs) -> "Terrain3DEnv":
+        return cls(np.load(filepath, allow_pickle=False), resolution, h_min, h_max, threats, **kwargs)
 
     @classmethod
     def create_synthetic_terrain(cls, size: int = 100, seed: int = 42, **kwargs) -> "Terrain3DEnv":
