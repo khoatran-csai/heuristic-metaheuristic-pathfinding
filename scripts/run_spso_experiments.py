@@ -133,7 +133,7 @@ def analyze(output, records, manifest):
     with (output / 'summary.csv').open('w', newline='') as stream:
         fields = ['terrain_seed', 'variant', 'runs', 'successes', 'success_rate', 'F_median', 'F_iqr',
                   'length_median', 'runtime_median_sec', 'runtime_iqr_sec', 'python_peak_mib_median']
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
         writer.writeheader()
         for row in summaries:
             writer.writerow(dict(terrain_seed=row['terrain_seed'], variant=row['variant'], runs=row['runs'],

@@ -1,0 +1,64 @@
+\subsection{SPSO và xử lý hạt chưa khả thi}
+Vị trí và vận tốc được cập nhật trong không gian cầu:
+\[
+V^{t+1}=w_tV^t+c_1r_1\odot(P_{\rm best}-X^t)
+                  +c_2r_2\odot(G_{\rm best}-X^t),\qquad
+X^{t+1}=\operatorname{clip}(X^t+V^{t+1}).
+\]
+$r_1,r_2$ độc lập theo từng phần tử, từ bộ sinh
+\texttt{numpy.random.default\_rng(seed)}. Vận tốc có giới hạn theo độ rộng
+miền biến và phản hướng khi vượt biên. Cập nhật gbest dùng giá trị tốt nhất
+của vòng trước cho tất cả hạt trong vòng mới.
+
+Nếu toàn bộ hạt ban đầu bất khả thi, chỉ gán $F=\infty$ sẽ không tạo hướng
+cải thiện. Do đó dùng khóa so sánh từ điển $(v,F)$: $v=0$ cho hạt khả thi;
+hạt chưa khả thi có $v>0$ là tổng vi phạm chuẩn hóa của biên XY, độ cao,
+vùng trụ và góc. Trong nhóm hạt chưa khả thi, thành phần phụ là tổng chi phí
+hình học hữu hạn để phá hòa. $v$ chỉ hướng dẫn tìm kiếm, không phải mục tiêu
+được báo cáo cho lời giải hợp lệ.
+
+\begin{enumerate}[leftmargin=*]
+\item Sinh $M$ hạt và vận tốc ban đầu bằng không. Một nửa sinh đều trong miền
+cầu, phần còn lại là các cung lệch ngang/đứng ngẫu nhiên quanh đường đầu--đích,
+gồm một đường thẳng. Đây là lựa chọn khởi tạo của nhóm, được kiểm tra ablation.
+\item Đánh giá mọi hạt, thiết lập pbest và gbest theo khóa khả thi/chi phí.
+\item Lặp đúng $I$ vòng: cập nhật vận tốc, vị trí; chuyển sang đường Đề-các;
+đánh giá; chỉ thay pbest/gbest khi khóa cải thiện.
+\item Trả đường gbest nếu khả thi; nếu không trả trạng thái thất bại. Không
+khởi tạo lặp vô hạn để chờ một hạt hợp lệ.
+\end{enumerate}
+
+\subsection{Tính đúng trong mô hình và điều kiện dừng}
+Bất biến: pbest là hạt tốt nhất của từng cá thể đã xét; gbest là tốt nhất
+trong toàn bộ hạt đã xét theo cùng khóa. Sau khi có gbest khả thi, mọi hạt
+bất khả thi đều có khóa kém hơn; chi phí gbest khả thi vì vậy không tăng.
+History ghi từ khởi tạo đến vòng $I$, có thể có tiền tố vô hạn trước lời giải
+khả thi đầu tiên. Lưu lại assessment của gbest tránh tính thêm một ứng viên
+ngoài ngân sách $M(I+1)$.
+
+Đối với DEM nội suy, chia đoạn tại mọi đường biên ô lưới. Trên một ô,
+$Z(x(t),y(t))$ và clearance là đa thức bậc tối đa hai theo $t$; hai đầu và
+cực trị bên trong bao quát min/max. Vùng trụ dùng khoảng cách đoạn--tâm sau
+khi cắt theo trần độ cao. Kiểm thử có ca cực trị nằm giữa ô và ca hai đầu
+hợp lệ nhưng giữa đoạn xuyên vật cản. Đảm bảo này chịu sai số số thực và
+không bao gồm sai số đo địa hình hay kích thước UAV ngoài khoảng nới đã chọn.
+
+Điều kiện dừng là ngân sách vòng lặp hữu hạn. SPSO này không bảo đảm tìm
+được đường khi đường tồn tại, không chứng minh tối ưu toàn cục hay hội tụ
+tiệm cận tối ưu. Miền hướng, số waypoint và khởi tạo có thể bỏ sót đường vòng.
+
+\subsection{Độ phức tạp và cận dưới}
+Gọi $H\times W$ là kích thước DEM, $K$ số trụ, $L$ tổng số khoảng ô mà một
+đường ứng viên đi qua ($L=O(N(H+W))$ trong trường hợp xấu nhất).
+Một lần đánh giá cần $O(L\log(H+W)+NK+N)$ thời gian, bao gồm sắp xếp
+tham số giao ô, nội suy và khoảng cách trụ. Toàn tìm kiếm cần
+$O(M(I+1)[L\log(H+W)+NK+N])$; cập nhật đàn thêm $O(IMN)$.
+Bộ nhớ gồm DEM $O(HW)$, vị trí/vận tốc/pbest $O(MN)$, dữ liệu hình học tạm
+$O(L)$ và lịch sử $O(I)$. Bộ nhớ xuất tất cả lần chạy thuộc script thực nghiệm,
+không thuộc planner.
+
+Vì các thành phần và trọng số đều không âm, cận dưới đơn giản là
+$F(P)\ge 5\lVert g-s\rVert$. Đây là cận yếu chưa xét địa hình, vùng cấm hay
+góc; chênh lệch với cận này không chứng minh khoảng cách đến nghiệm tối ưu.
+Bài toán có hàm mục tiêu/ràng buộc phi tuyến không lồi; bản triển khai này
+không đưa ra phép quy dẫn độ khó cho biến thể cụ thể.

@@ -110,6 +110,20 @@ For the exact package versions used for the TV5 experiment (Python 3.10), instal
 These experiments do not establish a comparison with A*/ACO or reproduce the
 paper's real DEM benchmark.
 
+The measured TV5 study is saved in [results/spso_3d](results/spso_3d/README.md).
+Audit it and build the standalone chapter with:
+
+```bash
+python scripts/validate_spso_results.py results/spso_3d/test
+python scripts/validate_spso_results.py results/spso_3d/tuning
+python scripts/build_spso_report.py
+cd report/uav3d
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+```
+
+See [report/README.md](report/README.md) for integration into the group report and
+[docs/spso-video-script.md](docs/spso-video-script.md) for the five-minute outline.
+
 ---
 
 ## 4. Architecture Overview
