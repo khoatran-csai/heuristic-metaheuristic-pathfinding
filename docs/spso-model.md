@@ -60,6 +60,11 @@ PSO lưu pbest/gbest theo thứ tự ưu tiên: khả thi trước, sau đó F n
 khi chưa khả thi dùng tổng độ vi phạm chuẩn hóa để hướng dẫn tìm kiếm.
 Giá trị hướng dẫn này không được báo cáo như F của một lời giải hợp lệ.
 Khởi tạo và số vòng lặp hữu hạn, không lặp vô hạn để chờ hạt khả thi.
+Một nửa đàn khởi tạo ngẫu nhiên đều trong miền cầu; phần còn lại mã hóa các
+cung lệch ngang/đứng quanh đường start→goal, gồm một đường thẳng. Đây là thiên
+lệch khởi tạo tự thiết kế, không gọi A* hay dùng lời giải tối ưu của bản đồ.
+Vận tốc được giới hạn theo tỷ lệ chiều rộng miền biến, phản hướng khi vượt biên;
+vị trí cầu được kẹp vào miền. Cập nhật đồng bộ theo gbest của vòng trước.
 `function_evals = particles * (iterations + 1)` gồm cả khởi tạo;
 history gồm khởi tạo và từng vòng, có thể bắt đầu bằng vô hạn.
 

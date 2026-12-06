@@ -1,3 +1,5 @@
+"""Independent spherical PSO implementation; assumptions: docs/spso-model.md."""
+import math
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -8,66 +10,181 @@ from src.env.terrain_3d import Terrain3DEnv
 
 
 class SPSOUAV3DPlanner(BasePlanner):
-    """Spherical Vector-based PSO for 3D UAV path planning (Phung & Ha, ASOC 2021)."""
-
-    def __init__(
-        self,
-        env: Terrain3DEnv,
-        name: str = "SPSO-3D",
-        config: Optional[Dict[str, Any]] = None,
-    ) -> None:
+    def __init__(self, env: Terrain3DEnv, name: str = "SPSO-3D",
+                 config: Optional[Dict[str, Any]] = None) -> None:
         if not isinstance(env, Terrain3DEnv):
-            raise TypeError("SPSOUAV3DPlanner requires a Terrain3DEnv environment.")
-        super().__init__(env=env, name=name, config=config)
-
-        self.n_particles = int(self.config.get("n_particles", 50))
-        self.n_iterations = int(self.config.get("n_iterations", 200))
-        self.n_waypoints = int(self.config.get("n_waypoints", 10))
-        self.w = float(self.config.get("w", 0.729))
-        self.c1 = float(self.config.get("c1", 1.494))
-        self.c2 = float(self.config.get("c2", 1.494))
-        self.phi_max_rad = np.deg2rad(float(self.config.get("phi_max_deg", 45.0)))
-        self.psi_max_rad = np.deg2rad(float(self.config.get("psi_max_deg", 45.0)))
-        self.weights = dict(
-            self.config.get(
-                "weights",
-                {"length": 5.0, "threat": 100.0, "altitude": 10.0, "smoothness": 1.0},
-            )
-        )
+            raise TypeError("SPSOUAV3DPlanner requires Terrain3DEnv.")
+        super().__init__(env, name, config)
+        self.n_particles = int(self.config.get('n_particles', 50))
+        self.n_iterations = int(self.config.get('n_iterations', 200))
+        self.n_waypoints = int(self.config.get('n_waypoints', 10))
+        self.w = float(self.config.get('w', .729))
+        self.w_damp = float(self.config.get('w_damp', 1.))
+        self.c1 = float(self.config.get('c1', 1.494))
+        self.c2 = float(self.config.get('c2', 1.494))
+        self.velocity_fraction = float(self.config.get('velocity_fraction', .2))
+        self.phi_max_rad = np.deg2rad(float(self.config.get('phi_max_deg', 45)))
+        self.psi_max_rad = np.deg2rad(float(self.config.get('psi_max_deg', 45)))
+        self.climb_change_max_rad = np.deg2rad(float(self.config.get('climb_change_max_deg', 45)))
+        self.weights = {'length': 5., 'threat': 100., 'altitude': 10., 'smoothness': 1.}
+        self.weights.update(self.config.get('weights', {}))
+        numbers = [self.w, self.w_damp, self.c1, self.c2, self.velocity_fraction,
+                   self.phi_max_rad, self.psi_max_rad, self.climb_change_max_rad, *self.weights.values()]
+        if not all(np.isfinite(numbers)) or min(numbers) < 0:
+            raise ValueError('PSO parameters must be finite and nonnegative.')
+        if min(self.n_particles, self.n_waypoints) < 1 or self.n_iterations < 0:
+            raise ValueError('Need particles/waypoints >= 1 and iterations >= 0.')
+        if not 0 < self.psi_max_rad < math.pi/2 or not 0 < self.phi_max_rad <= math.pi:
+            raise ValueError('Invalid climb or turn angle limit.')
+        if not 0 < self.climb_change_max_rad <= math.pi or not 0 < self.velocity_fraction <= 1:
+            raise ValueError('Invalid climb change or velocity fraction.')
+        if self.weights['length'] <= 0:
+            raise ValueError('Length weight must be positive.')
 
     @staticmethod
-    def spherical_to_cartesian(
-        start: Point3D, goal: Point3D, spherical_vec: np.ndarray
-    ) -> List[Point3D]:
-        """Convert N spherical segments (rho_i, psi_i, phi_i) to 3D Cartesian waypoints."""
-        # TODO (Member 5 - SPSO 3D): Follow Eqs. (13)-(14) in Phung & Ha (ASOC 2021):
-        #   Given spherical_vec of shape (N, 3) = [rho, elevation psi, azimuth phi]:
-        #   dx_i = rho_i * cos(psi_i) * cos(phi_i)
-        #   dy_i = rho_i * cos(psi_i) * sin(phi_i)
-        #   dz_i = rho_i * sin(psi_i)
-        #   Accumulate from start and append goal as the final waypoint.
-        raise NotImplementedError("TODO (Member 5): Implement spherical_to_cartesian().")
+    def spherical_to_cartesian(start: Point3D, goal: Point3D,
+                               spherical_vec: np.ndarray) -> List[Point3D]:
+        """Elevation from XY, azimuth from +X; append the fixed goal without clipping."""
+        vec = np.asarray(spherical_vec, dtype=float)
+        if vec.ndim != 2 or vec.shape[1] != 3 or not np.isfinite(vec).all() or np.any(vec[:, 0] < 0):
+            raise ValueError('Expected finite (N,3) spherical vectors with rho >= 0.')
+        rho, psi, phi = vec.T
+        delta = np.column_stack((rho*np.cos(psi)*np.cos(phi),
+                                 rho*np.cos(psi)*np.sin(phi), rho*np.sin(psi)))
+        points = np.vstack((start, np.asarray(start) + np.cumsum(delta, axis=0), goal))
+        return [tuple(map(float, p)) for p in points]
+
+    def evaluate_path(self, path: List[Point3D]) -> Dict[str, Any]:
+        """Return objective components, hard feasibility and normalized search violation.
+
+        Violations guide infeasible particles only. `cost` is infinite whenever
+        the flight is invalid, regardless of the configured objective weights.
+        """
+        p = np.asarray(path, dtype=float)
+        if p.ndim != 2 or p.shape[1] != 3 or len(p) == 0 or not np.isfinite(p).all():
+            return dict(feasible=False, violation=math.inf, cost=math.inf, components={})
+        env = self.env
+        h = p[:, 2] - env.elevations(p[:, 0], p[:, 1])
+        f3 = float(np.abs(h - (env.h_min + env.h_max)/2).sum())
+        delta = np.diff(p, axis=0)
+        lengths = np.linalg.norm(delta, axis=1)
+        horizontal = np.linalg.norm(delta[:, :2], axis=1)
+        scale = max(env.max_x, env.max_y, env.h_max, 1.)
+        violation = float((np.maximum(-p[:, :2], 0).sum()
+                           + np.maximum(p[:, 0]-env.max_x, 0).sum()
+                           + np.maximum(p[:, 1]-env.max_y, 0).sum()) / scale)
+        if len(delta):
+            low, high = env.clearance_ranges(p)
+            violation += float((np.maximum(env.h_min-low-1e-9, 0).sum()
+                                + np.maximum(high-env.h_max-1e-9, 0).sum()) / scale)
+        else:
+            violation += max(0., env.h_min-h[0]-1e-9, h[0]-env.h_max-1e-9) / scale
+        f2 = 0.
+        for threat in env.threats:
+            d = env.threat_distances(p, threat) if len(delta) else np.array([
+                math.hypot(p[0, 0]-threat.center_x, p[0, 1]-threat.center_y)
+                if p[0, 2] <= threat.height else math.inf])
+            collision = threat.radius + env.uav_diameter
+            hit = d <= collision
+            violation += float(np.where(hit, (collision-d+1e-6)/scale, 0).sum())
+            f2 += float(np.maximum(collision+env.danger_distance-d, 0).sum())
+        pitch = np.arctan2(delta[:, 2], horizontal)
+        if len(delta) > 1:
+            u, v = delta[:-1, :2], delta[1:, :2]
+            turn = np.arctan2(np.abs(u[:, 0]*v[:, 1]-u[:, 1]*v[:, 0]), np.sum(u*v, axis=1))
+        else:
+            turn = np.array([])
+        climb_change = np.abs(np.diff(pitch))
+        violation += float(np.maximum(np.abs(pitch)-self.psi_max_rad-1e-10, 0).sum()
+                           + np.maximum(turn-self.phi_max_rad-1e-10, 0).sum()
+                           + np.maximum(climb_change-self.climb_change_max_rad-1e-10, 0).sum()
+                           + np.count_nonzero(horizontal <= 1e-10))
+        components = dict(length=float(lengths.sum()), threat=f2, altitude=f3,
+                          smoothness=float(turn.sum()+climb_change.sum()))
+        feasible = violation == 0.
+        cost = sum(self.weights[k]*v for k, v in components.items()) if feasible else math.inf
+        return dict(feasible=feasible, violation=violation, cost=float(cost), components=components,
+                    max_turn_deg=float(np.rad2deg(turn.max())) if turn.size else 0.,
+                    max_climb_deg=float(np.rad2deg(np.abs(pitch).max())) if pitch.size else 0.)
 
     def _evaluate_cost(self, path: List[Point3D]) -> float:
-        """Multi-component UAV objective: F = b1*F1(len) + b2*F2(threat) + b3*F3(alt) + b4*F4(smooth)."""
-        # TODO (Member 5 - SPSO 3D): Combine the 4 cost terms from Phung & Ha (2021):
-        #   F1: total Euclidean path length
-        #   F2: threat & terrain collision penalty via env.compute_segment_threat_cost()
-        #   F3: altitude deviation cost keeping relative height within [h_min, h_max]
-        #   F4: smoothness cost penalizing turning angle Delta_phi and climbing angle Delta_psi
-        raise NotImplementedError("TODO (Member 5): Implement multi-component _evaluate_cost().")
+        return self.evaluate_path(path)['cost']
 
-    def _solve(
-        self, start: Point3D, goal: Point3D, seed: Optional[int] = None
-    ) -> PlanResult:
+    def _bounds(self, start: Point3D, goal: Point3D):
+        direction = np.asarray(goal) - start
+        heading = math.atan2(direction[1], direction[0])
+        rho_max = float(self.config.get('rho_max', 2*math.dist(start, goal)/self.n_waypoints))
+        if not math.isfinite(rho_max) or rho_max <= 1e-6:
+            raise ValueError('rho_max must be finite and > 1e-6.')
+        return (np.array([1e-6, -self.psi_max_rad, heading-self.phi_max_rad]),
+                np.array([rho_max, self.psi_max_rad, heading+self.phi_max_rad]))
+
+    def _initialize(self, start, goal, lower, upper, rng):
+        positions = rng.uniform(lower, upper, (self.n_particles, self.n_waypoints, 3))
+        # Half of the swarm uses random smooth bows about the direct route.
+        # This is a documented initialization bias; no other planner is called.
+        a, b = np.asarray(start), np.asarray(goal)
+        direction = b-a
+        lateral = np.array([-direction[1], direction[0], 0.])
+        lateral /= max(np.linalg.norm(lateral), 1e-12)
+        t = np.arange(1, self.n_waypoints+1) / (self.n_waypoints+1)
+        for i in range(max(1, self.n_particles//2)):
+            offset = np.zeros(3) if i == 0 else (lateral*rng.uniform(-.25, .25)*np.linalg.norm(direction)
+                                               + [0, 0, rng.uniform(-10, 10)])
+            guide = a + t[:, None]*direction + np.sin(np.pi*t)[:, None]*offset
+            delta = np.diff(np.vstack((a, guide)), axis=0)
+            rho = np.linalg.norm(delta, axis=1)
+            psi = np.arctan2(delta[:, 2], np.linalg.norm(delta[:, :2], axis=1))
+            phi = np.arctan2(delta[:, 1], delta[:, 0])
+            # Unwrap to the interval around start->goal, including westward routes.
+            heading = (lower[2]+upper[2])/2
+            phi = heading + (phi-heading+np.pi) % (2*np.pi)-np.pi
+            positions[i] = np.clip(np.column_stack((rho, psi, phi)), lower, upper)
+        return positions
+
+    def _solve(self, start: Point3D, goal: Point3D, seed: Optional[int] = None) -> PlanResult:
+        if start == goal:
+            assessment = self.evaluate_path([start])
+            return PlanResult(self.name, True, path=[start], cost=assessment['cost'],
+                              function_evals=1, convergence_history=[assessment['cost']], metadata=assessment)
         rng = np.random.default_rng(seed)
-        # TODO (Member 5 - SPSO 3D): Implement standard PSO loop in spherical space:
-        #   1. Initialize particle positions X in [rho_min..rho_max, -psi_max..psi_max, -phi_max..phi_max]
-        #      and velocities V = 0.
-        #   2. Evaluate each particle's Cartesian path via _evaluate_cost(), track pbest and gbest.
-        #   3. Update V = w*V + c1*r1*(pbest - X) + c2*r2*(gbest - X), clamp X to bounds.
-        #   4. Return PlanResult with gbest Cartesian path, function_evals, and convergence_history.
-        del start, goal, rng
-        raise NotImplementedError(
-            "TODO (Member 5): Implement SPSO 3D swarm optimization in SPSOUAV3DPlanner._solve()."
-        )
+        lower, upper = self._bounds(start, goal)
+        positions = self._initialize(start, goal, lower, upper, rng)
+        velocities = np.zeros_like(positions)
+        best = positions.copy()
+        best_keys = [(math.inf, math.inf)] * self.n_particles
+        global_key, global_position = (math.inf, math.inf), positions[0].copy()
+        history, violation_history = [], []
+        vmax = self.velocity_fraction*(upper-lower)
+        inertia = self.w
+        for iteration in range(self.n_iterations+1):
+            if iteration:
+                r1, r2 = rng.random(positions.shape), rng.random(positions.shape)
+                velocities = np.clip(inertia*velocities + self.c1*r1*(best-positions)
+                                     + self.c2*r2*(global_position-positions), -vmax, vmax)
+                candidate = positions+velocities
+                velocities = np.where((candidate < lower) | (candidate > upper), -velocities, velocities)
+                positions = np.clip(candidate, lower, upper)
+                inertia *= self.w_damp
+            for i in range(self.n_particles):
+                path = self.spherical_to_cartesian(start, goal, positions[i])
+                value = self.evaluate_path(path)
+                # Feasible violation=0 beats every infeasible candidate.
+                key = (value['violation'], value['cost'] if value['feasible'] else
+                       sum(self.weights[k]*v for k, v in value['components'].items()))
+                if key < best_keys[i]:
+                    best_keys[i], best[i] = key, positions[i].copy()
+                if key < global_key:
+                    global_key, global_position = key, positions[i].copy()
+            history.append(global_key[1] if global_key[0] == 0 else math.inf)
+            violation_history.append(global_key[0])
+        path = self.spherical_to_cartesian(start, goal, global_position)
+        assessment = self.evaluate_path(path)
+        success = assessment['feasible']
+        metadata = dict(seed=seed, **assessment, violation_history=violation_history,
+                        model='absolute-z/elevation-from-xy/v1')
+        if not success:
+            metadata.update(error='No feasible path within the fixed evaluation budget.', candidate_path=path)
+        return PlanResult(self.name, success, path=path if success else [], cost=assessment['cost'],
+                          function_evals=self.n_particles*(self.n_iterations+1),
+                          convergence_history=history, metadata=metadata)
