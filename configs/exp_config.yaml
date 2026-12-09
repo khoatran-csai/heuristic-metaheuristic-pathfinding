@@ -1,0 +1,44 @@
+seed: 42
+runs: 30
+instances_per_family: 10
+tuning_instances_per_family: 2
+families: [room, random]
+data_root: data/movingai
+maps:
+  room: [8room_000.map, 16room_000.map, 32room_000.map, 64room_000.map]
+  random: [random512-10-0.map, random512-20-0.map, random512-30-0.map, random512-40-0.map]
+crop_margin: 4
+worker_startup_timeout_sec: 60
+max_map_size: 128
+max_reference_length: 100
+timeout_sec: 15
+quick:
+  instances_per_family: 2
+  runs: 5
+  ablation_runs: 2
+aco:
+  n_ants: 4
+  n_iterations: 6
+  max_steps: 128
+  alpha: 1.0
+  beta: 2.0
+  rho: 0.1
+  q0: 0.2
+  tau_min: 0.01
+  tau_max: 10.0
+ablation:
+  alpha: [0.5, 1.0, 2.0]
+  beta: [1.0, 2.0, 4.0]
+  rho: [0.05, 0.1, 0.3]
+  runs: 3
+scaling:
+  sizes: [32, 64, 128, 256, 512]
+  instances: 2
+  repeats: 2
+  density: 0.2
+  stochastic_max_size: 128
+
+
+profiling:
+  size: 64
+  instance: 0
