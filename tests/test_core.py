@@ -8,7 +8,7 @@ import pytest
 from src.core.types import GridCoord
 from src.env.grid_map import GridMap2D
 from src.env.line_of_sight import has_line_of_sight
-from src.planners import AStarPlanner, ACOPlanner, ThetaStarPlanner
+from src.planners import ACOPlanner, AStarPlanner, HybridAStarACOPlanner, ThetaStarPlanner
 
 SAMPLE_MAP = Path("data/movingai/sample/sample_room.map")
 SAMPLE_SCEN = Path("data/movingai/sample/sample_room.map.scen")
@@ -168,10 +168,70 @@ def test_thetastar_blocked_by_corner_squeeze() -> None:
     assert not res.success
 
 
-@pytest.mark.skip(reason="TODO (Member 3): Enable after implementing ACOPlanner.")
 def test_aco_reproducibility_with_seed() -> None:
     grid_map = GridMap2D.from_movingai_file(SAMPLE_MAP, allow_corner_cutting=False)
     res1 = ACOPlanner(grid_map).plan((2, 2), (12, 12), seed=42)
     res2 = ACOPlanner(grid_map).plan((2, 2), (12, 12), seed=42)
     assert res1.success and res2.success
     assert math.isclose(res1.cost, res2.cost, rel_tol=1e-9)
+    assert res1.function_evals == 3000
+    assert res1.expanded_nodes > 0
+    assert all(grid_map.is_valid(cell) for cell in res1.visited_nodes)
+    assert res1.path[0] == (2, 2)
+    assert res1.path[-1] == (12, 12)
+    for u, v in zip(res1.path[:-1], res1.path[1:]):
+        assert v in dict(grid_map.get_neighbors(u))
+
+
+def test_aco_start_equal_goal() -> None:
+    grid_map = GridMap2D(np.zeros((3, 3), dtype=bool))
+    res = ACOPlanner(grid_map).plan((1, 1), (1, 1), seed=42)
+
+    assert res.success
+    assert res.path == [(1, 1)]
+    assert res.cost == 0.0
+    assert res.function_evals == 0
+
+
+def test_aco_pheromone_update_preserves_blocked_cells() -> None:
+    grid_map = GridMap2D(
+        np.array(
+            [
+                [False, False],
+                [False, True],
+            ],
+            dtype=bool,
+        )
+    )
+    planner = ACOPlanner(grid_map)
+    pheromone = planner._init_pheromone_grid()
+    planner._update_pheromones(
+        pheromone,
+        [(0, 0), (0, 1)],
+        1.0,
+        [(0, 0), (0, 1)],
+        1.0,
+    )
+
+    assert pheromone[1, 1] == 0.0
+    assert pheromone[0, 0] >= planner.tau_min
+    assert pheromone[0, 0] <= planner.tau_max
+
+
+def test_hybrid_aco_uses_obstacle_aware_distances() -> None:
+    grid_map = GridMap2D(
+        np.array(
+            [
+                [False, True, False],
+                [False, False, False],
+                [False, False, False],
+            ],
+            dtype=bool,
+        )
+    )
+    planner = HybridAStarACOPlanner(grid_map)
+    eta = planner._compute_heuristic_visibility((2, 2))
+
+    assert eta[0, 1] == 0.0
+    assert eta[2, 2] == 1.0
+    assert eta[1, 1] > 0.0
