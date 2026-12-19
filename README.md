@@ -54,6 +54,76 @@ python main.py --planner astar --scen data/movingai/sample/sample_room.map.scen 
 pytest tests/test_core.py -v
 ```
 
+### SPSO / UAV 3D (Member 5)
+
+The implementation and modeling differences from the reference paper are described
+in [docs/spso-model.md](docs/spso-model.md). It uses absolute altitude, bilinear DEM
+collision checks and hard flight angle limits. A feasible result has finite `F`;
+an unsuccessful search exits with code 2. This is a geometric path planner.
+
+```bash
+python main.py --planner spso_3d --terrain-seed 42 --seed 3 \
+  --save-result outputs/spso/run.json --save-plot outputs/spso/path.png
+pytest tests/test_terrain_3d.py tests/test_spso_uav3d.py -v
+```
+
+`--terrain-seed` fixes the problem instance; `--seed` controls only the optimizer.
+Use `--terrain-size`, `--dem data/dem_3d/example.npy`, `--start-3d X Y Z` and
+`--goal-3d X Y Z` to change the terrain/query. A `.npy` DEM uses resolution 1 and
+has no threat cylinders unless supplied through the Python environment API.
+`h_min`, `h_max`, `uav_diameter` and `danger_distance` come from the `spso_3d`
+configuration. JSON stores nonfinite values as `null`; always check `success`.
+3D figures show the inflated collision radius `R+D` and the danger boundary
+`R+D+S`; infinite cylinders are truncated only for display.
+
+Use a virtual environment as above to avoid mixing system and user Matplotlib
+installations. In a restricted environment, set `MPLCONFIGDIR=/tmp/topic4-mpl`
+to keep the Matplotlib cache writable.
+
+#### Independent SPSO experiment pipeline
+
+`configs/spso_experiments.yaml` fixes three test terrains, 30 optimizer seeds and
+three variants: baseline, uniform initialization ablation and lower inertia.
+Each variant uses 20 particles × (60 iterations + initialization) = 1,220
+objective evaluations per run. The separate tuning terrains are 901 and 902.
+No configuration is selected using held-out test results.
+
+```bash
+python scripts/run_spso_experiments.py --phase tuning --output outputs/spso_tuning
+python scripts/run_spso_experiments.py --phase test --output outputs/spso_test
+# Regenerate tables/plots from saved runs without rerunning the optimizer:
+python scripts/run_spso_experiments.py --output outputs/spso_test --render-only
+```
+
+Use a new output directory for a new study; existing raw runs are never overwritten.
+`--runs 1` is a smoke check, not a 30-run evaluation. The pipeline saves a manifest,
+DEMs, every run (including failures), objective components, paths, convergence,
+CSV/JSON/LaTeX summaries and figures at 300 DPI. `comparisons.json` contains
+two-sided paired Wilcoxon tests with Holm adjustment across available comparisons;
+these tests use only seeds where both variants succeed, alongside separate success
+rates. The convergence median/IQR is plotted only after all 30 runs of that variant
+have feasible incumbents. Representative paths are selected nearest median F.
+
+For the exact package versions used for the TV5 experiment (Python 3.10), install
+`configs/requirements-spso-lock.txt` in a fresh virtual environment. Runtime includes
+`tracemalloc` overhead; reported memory is Python allocation peak, not process RSS.
+These experiments do not establish a comparison with A*/ACO or reproduce the
+paper's real DEM benchmark.
+
+The measured TV5 study is saved in [results/spso_3d](results/spso_3d/README.md).
+Audit it and build the standalone chapter with:
+
+```bash
+python scripts/validate_spso_results.py results/spso_3d/test
+python scripts/validate_spso_results.py results/spso_3d/tuning
+python scripts/build_spso_report.py
+cd report/uav3d
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+```
+
+See [report/README.md](report/README.md) for integration into the group report and
+[docs/spso-video-script.md](docs/spso-video-script.md) for the five-minute outline.
+
 ---
 
 ## 4. Architecture Overview
@@ -71,13 +141,13 @@ src_code/
 │   ├── env/
 │   │   ├── grid_map.py           # [Ready] 8-connected MovingAI parser & Octile heuristic
 │   │   ├── line_of_sight.py      # [Ready] Bresenham visibility check
-│   │   └── terrain_3d.py         # [TODO]  3D DEM & threat zone environment for UAV
+│   │   └── terrain_3d.py         # [Ready] Bilinear DEM & cylinder segment checks
 │   ├── planners/
 │   │   ├── astar.py              # [Ready] 8-connected A* baseline
 │   │   ├── thetastar.py          # [Ready] Any-angle Theta* (subclasses AStarPlanner)
 │   │   ├── aco.py                # [TODO]  ACO & Hybrid A*-ACO
 │   │   ├── ga.py                 # [TODO]  Genetic Algorithm (2D grid)
-│   │   └── spso_uav3d.py         # [TODO]  Spherical PSO for 3D UAV path planning
+│   │   └── spso_uav3d.py         # [Ready] Constrained spherical PSO for 3D UAV
 │   └── utils/
 │       ├── metrics.py            # Path length, optimality gap, [TODO] smoothness & clearance
 │       ├── stats.py              # Summary statistics (median/IQR/CI), [TODO] Wilcoxon test

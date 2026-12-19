@@ -1,0 +1,696 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{xcolor}
+
+\setstretch{1.2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlist[itemize]{topsep=0.25em,itemsep=0.2em}
+\setlist[enumerate]{topsep=0.25em,itemsep=0.2em}
+
+\titleformat{\chapter}[display]
+  {\bfseries\Large}
+  {\filcenter CHƯƠNG \thechapter}
+  {0.5em}
+  {\filcenter\MakeUppercase}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  plainpages=false,
+  pdfpagelabels=true,
+  pdftitle={Báo cáo},
+}
+
+\newcommand{\placeholder}[1]{\textit{[#1]}}
+
+\begin{document}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  TRANG BÌA
+%% ─────────────────────────────────────────────────────────────────
+\begin{titlepage}
+  \begin{center}
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+    TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+    KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+  \end{center}
+
+  \vspace{1.0cm}
+
+  \begin{figure}[h!]
+    \begin{center}
+      \includegraphics[width=5.2cm]{images/logo.png}
+    \end{center}
+  \end{figure}
+
+  \begin{center}
+    {\Large \textbf{BÁO CÁO MÔN GIẢI THUẬT NÂNG CAO (CO5241)}\par}
+    \vspace{0.6cm}
+    {\large Học kỳ 252 - Bài Tập LỚN\par}
+    \vspace{1.0cm}
+    {\LARGE \bfseries XÂY DỰNG VÀ TỐI ƯU\\
+    MẠNG NƠ-RON SÂU\\[0.3em]
+    \large Phân Tích Cảm Xúc IMDB Reviews\\
+    với Kiến Trúc Bidirectional GRU\par}
+  \end{center}
+
+  \vspace{1.2cm}
+
+  \begin{table}[h]
+    \begin{tabular}{rll}
+      \hspace{4.5cm} & \textbf{Giảng viên:} & Nguyễn An Khương, Lê Hồng Trang, Phạm An Vinh \\
+      & Học viên: & Nguyễn Võ Thái Triều \\
+      & MSHV: & 2470577 \\
+      & Học kỳ: & 2025 - 2026 \\
+    \end{tabular}
+  \end{table}
+
+  \vspace{3.0cm}
+
+  \begin{center}
+    {\footnotesize Thành phố Hồ Chí Minh, tháng 05 năm 2026}
+  \end{center}
+\end{titlepage}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  MỤC LỤC – HÌNH – BẢNG
+%% ─────────────────────────────────────────────────────────────────
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+
+%% ─────────────────────────────────────────────────────────────────
+%%  DANH MỤC KÝ HIỆU
+%% ─────────────────────────────────────────────────────────────────
+\chapter*{Danh mục ký hiệu và chữ viết tắt}
+\addcontentsline{toc}{chapter}{Danh mục ký hiệu và chữ viết tắt}
+\begin{longtable}{p{3.2cm}p{9.8cm}}
+AI    & Artificial Intelligence (Trí tuệ nhân tạo) \\
+DL    & Deep Learning (Học sâu) \\
+ML    & Machine Learning (Học máy) \\
+NLP   & Natural Language Processing (Xử lý ngôn ngữ tự nhiên) \\
+GRU   & Gated Recurrent Unit (Đơn vị hồi quy có cổng) \\
+LSTM  & Long Short-Term Memory \\
+RNN   & Recurrent Neural Network (Mạng nơ-ron hồi quy) \\
+MLP   & Multilayer Perceptron (Mạng perceptron nhiều lớp) \\
+BCE   & Binary Cross-Entropy (Entropy chéo nhị phân) \\
+SGD   & Stochastic Gradient Descent (Giảm gradient ngẫu nhiên) \\
+IMDB  & Internet Movie Database \\
+TP    & True Positive (Dương tính đúng) \\
+TN    & True Negative (Âm tính đúng) \\
+FP    & False Positive (Dương tính sai) \\
+FN    & False Negative (Âm tính sai) \\
+MSSV  & Mã số sinh viên \\
+\end{longtable}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  TÓM TẮT
+%% ─────────────────────────────────────────────────────────────────
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Báo cáo trình bày quá trình xây dựng và tối ưu hóa một mô hình học sâu cho bài toán \textbf{phân tích cảm xúc} (Sentiment Analysis) trên bộ dữ liệu \textbf{IMDB Reviews}. Đề bài được xác định từ MSSV 2470577: mã dữ liệu D\,=\,3 (IMDB) và mã kiến trúc A\,=\,1 (GRU - Advanced Blocks).
+
+Mô hình sử dụng kiến trúc \textbf{Bidirectional GRU} hai tầng kết hợp với Embedding layer và Dropout regularization. Quá trình huấn luyện áp dụng ba kỹ thuật chống quá khớp: Dropout ($p{=}0.3$), Weight Decay ($\lambda{=}10^{-5}$), và Early Stopping. Ba thí nghiệm thay đổi learning rate và batch size được thực hiện để so sánh hiệu năng. Mô hình đạt được độ chính xác trên tập kiểm thử \textbf{89.62\%}, với F1-score macro \textbf{0.8960}.
+
+Phần mở rộng lý thuyết đề xuất kỹ thuật \textbf{Attention Mechanism} (Bahdanau Attention) như một cải tiến tự nhiên và hiệu quả, cho phép mô hình tập trung vào các từ quan trọng trong toàn bộ chuỗi thay vì chỉ dựa vào hidden state cuối cùng.
+
+\clearpage
+\pagenumbering{arabic}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  CHƯƠNG 1: GIỚI THIỆU
+%% ─────────────────────────────────────────────────────────────────
+\chapter{Giới Thiệu}
+
+\section{Xác định đề bài từ MSSV}
+
+Theo quy định của đề bài, học viên xác định bộ dữ liệu và kiến trúc mạng dựa trên Mã số học viên (MSSV):
+
+\begin{itemize}
+  \item \textbf{MSSV}: 2470577
+  \item \textbf{Mã dữ liệu (D)}: Chữ số cuối cùng mod 4 $= 7 \bmod 4 = 3$
+  \item \textbf{Mã kiến trúc (A)}: Chữ số áp chót mod 3 $= 7 \bmod 3 = 1$
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả xác định đề bài từ MSSV 2470577.}
+\label{tab:mssv}
+\begin{tabular}{llll}
+\toprule
+Tham số & Công thức & Giá trị & Lựa chọn \\
+\midrule
+Mã dữ liệu D  & $7 \bmod 4$ & 3 & IMDB Reviews (Phân tích cảm xúc) \\
+Mã kiến trúc A & $7 \bmod 3$ & 1 & Advanced Blocks: GRU \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Do đó, đề bài yêu cầu: (i) bộ dữ liệu \textbf{IMDB Reviews} - bài toán phân loại nhị phân cảm xúc (tích cực/tiêu cực), và (ii) kiến trúc mạng \textbf{GRU (Gated Recurrent Unit)} - loại Advanced Blocks dành cho dữ liệu văn bản.
+
+\section{Tổng quan bài toán}
+
+Phân tích cảm xúc (Sentiment Analysis) là một bài toán NLP cổ điển với mục tiêu phân loại một đoạn văn bản thành cảm xúc tích cực hay tiêu cực. Bộ dữ liệu IMDB Reviews gồm 50\,000 bình luận phim từ trang web Internet Movie Database, được chia đều hai lớp nhãn \cite{maas2011imdb}:
+
+\begin{itemize}
+  \item \textbf{Tích cực (Positive, nhãn 1)}: bình luận đánh giá cao bộ phim
+  \item \textbf{Tiêu cực (Negative, nhãn 0)}: bình luận đánh giá thấp bộ phim
+\end{itemize}
+
+Đây là bài toán phân loại nhị phân điển hình, có nhiều thách thức như: câu phủ định (``not good''), mỉa mai (sarcasm), và sự đa dạng về phong cách viết. Kiến trúc GRU phù hợp vì nó có khả năng học phụ thuộc dài hạn trong chuỗi văn bản, đồng thời hiệu quả hơn về bộ nhớ so với LSTM \cite{cho2014gru}.
+
+\section{Bố cục báo cáo}
+
+Báo cáo được tổ chức theo 5 chương: Chương 2 trình bày cơ sở lý thuyết về học sâu và kiến trúc GRU. Chương 3 mô tả phương pháp (tiền xử lý, kiến trúc, huấn luyện). Chương 4 trình bày kết quả và phân tích thực nghiệm. Chương 5 kết luận và đề xuất hướng phát triển.
+
+%% ─────────────────────────────────────────────────────────────────
+%%  CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+%% ─────────────────────────────────────────────────────────────────
+\chapter{Cơ Sở Lý Thuyết}
+
+\section{Mạng nơ-ron hồi quy (RNN) và vấn đề phụ thuộc dài hạn}
+
+Mạng nơ-ron hồi quy (RNN) được thiết kế để xử lý dữ liệu dạng chuỗi bằng cách duy trì một \textit{hidden state} $h_t$ qua các bước thời gian:
+\begin{equation}
+  h_t = \sigma\!\left(W_h h_{t-1} + W_x x_t + b\right),
+  \label{eq:rnn}
+\end{equation}
+trong đó $x_t$ là đầu vào tại bước $t$, $W_h$, $W_x$ là ma trận trọng số và $b$ là hệ số bias. Tuy nhiên, RNN chuẩn gặp vấn đề \textit{vanishing gradient} khi chuỗi dài, khiến mô hình khó học phụ thuộc xa \cite{bengio1994rnn}.
+
+\section{Kiến trúc GRU (Gated Recurrent Unit)}
+
+GRU được đề xuất bởi Cho et al.~\cite{cho2014gru} như một giải pháp đơn giản hóa của LSTM, sử dụng hai cổng điều tiết luồng thông tin:
+
+\textbf{Cổng Reset ($r_t$)} - kiểm soát lượng thông tin quá khứ được dùng để tính hidden state mới:
+\begin{equation}
+  r_t = \sigma\!\left(W_r \cdot [h_{t-1}, x_t]\right),
+  \label{eq:gru-reset}
+\end{equation}
+
+\textbf{Cổng Update ($z_t$)} - kiểm soát mức độ cập nhật hidden state:
+\begin{equation}
+  z_t = \sigma\!\left(W_z \cdot [h_{t-1}, x_t]\right),
+  \label{eq:gru-update}
+\end{equation}
+
+\textbf{Hidden state ứng viên ($\tilde{h}_t$)}:
+\begin{equation}
+  \tilde{h}_t = \tanh\!\left(W \cdot [r_t \odot h_{t-1},\; x_t]\right),
+  \label{eq:gru-candidate}
+\end{equation}
+
+\textbf{Hidden state cuối}:
+\begin{equation}
+  h_t = (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t.
+  \label{eq:gru-final}
+\end{equation}
+
+So với RNN chuẩn, GRU giải quyết vanishing gradient nhờ cổng update $z_t$ cho phép gradient truyền qua nhiều bước mà không bị suy giảm. So với LSTM, GRU ít tham số hơn (không có cổng forget riêng) nên huấn luyện nhanh hơn \cite{chung2014gru}.
+
+\section{Bidirectional GRU}
+
+Mô hình Bidirectional GRU \cite{schuster1997birnn} chạy hai GRU song song: một theo chiều thuận ($\overrightarrow{\text{GRU}}$) và một theo chiều ngược ($\overleftarrow{\text{GRU}}$), rồi ghép hai hidden state cuối:
+\begin{equation}
+  \mathbf{h}_\text{final} = \left[\overrightarrow{h}_T;\; \overleftarrow{h}_1\right] \in \mathbb{R}^{2d},
+  \label{eq:bigru}
+\end{equation}
+trong đó $d$ là hidden dimension của mỗi chiều. Điều này giúp mô hình nắm bắt ngữ cảnh cả trước và sau mỗi từ, đặc biệt hữu ích cho bài toán phân tích cảm xúc vì cảm xúc thường được quyết định bởi ngữ cảnh toàn câu.
+
+\section{Embedding Layer}
+
+Embedding layer ánh xạ mỗi token (chỉ số nguyên) sang một vector dày đặc (dense vector) trong không gian $\mathbb{R}^d$:
+\begin{equation}
+  \mathbf{e}_t = E[w_t] \in \mathbb{R}^{d_e},
+  \label{eq:embedding}
+\end{equation}
+trong đó $E \in \mathbb{R}^{|V| \times d_e}$ là ma trận embedding có thể học được, $|V|$ là kích thước từ điển. Embedding giúp mô hình học được biểu diễn ngữ nghĩa của từ trong quá trình huấn luyện.
+
+\section{Hàm mất mát và tối ưu}
+
+\textbf{Binary Cross-Entropy with Logits (BCEWithLogitsLoss)}:
+\begin{equation}
+  \mathcal{L}(y, \hat{y}) = -\frac{1}{N}\sum_{i=1}^{N}\left[y_i \log \sigma(\hat{y}_i) + (1-y_i)\log(1-\sigma(\hat{y}_i))\right],
+  \label{eq:bce}
+\end{equation}
+trong đó $\sigma(\cdot)$ là hàm sigmoid, $\hat{y}_i$ là logit đầu ra của mô hình. Kết hợp sigmoid và BCE trong một bước giúp tránh bất ổn định số học.
+
+\textbf{Optimizer Adam} \cite{kingma2014adam} cập nhật tham số theo:
+\begin{equation}
+  \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon}\,\hat{m}_t,
+  \label{eq:adam}
+\end{equation}
+trong đó $\hat{m}_t$, $\hat{v}_t$ là ước lượng moment bậc 1 và bậc 2 hiệu chỉnh bias.
+
+\section{Kỹ thuật chống quá khớp (Regularization)}
+
+\textbf{Dropout} \cite{srivastava2014dropout}: trong quá trình huấn luyện, tắt ngẫu nhiên mỗi neuron với xác suất $p$, buộc mô hình không phụ thuộc quá nhiều vào một số neuron cụ thể:
+\begin{equation}
+  \tilde{h}_i = m_i \cdot h_i, \quad m_i \sim \text{Bernoulli}(1-p).
+  \label{eq:dropout}
+\end{equation}
+
+\textbf{Weight Decay (L2 Regularization)}: thêm penalty $\lambda\|\theta\|_2^2$ vào hàm loss, tương đương với cập nhật:
+\begin{equation}
+  \theta \leftarrow \theta - \eta\left(\nabla_\theta \mathcal{L} + 2\lambda\theta\right).
+  \label{eq:l2}
+\end{equation}
+
+\textbf{Early Stopping}: dừng huấn luyện khi validation loss không cải thiện sau $K$ epoch liên tiếp, tránh huấn luyện quá mức.
+
+%% ─────────────────────────────────────────────────────────────────
+%%  CHƯƠNG 3: PHƯƠNG PHÁP
+%% ─────────────────────────────────────────────────────────────────
+\chapter{Phương Pháp}
+
+\section{Bộ dữ liệu IMDB Reviews}
+
+Bộ dữ liệu IMDB Reviews \cite{maas2011imdb} là benchmark chuẩn cho bài toán Sentiment Analysis với đặc điểm:
+
+\begin{table}[H]
+\centering
+\caption{Thông tin bộ dữ liệu IMDB Reviews.}
+\label{tab:dataset}
+\begin{tabular}{lll}
+\toprule
+Thuộc tính & Giá trị & Ghi chú \\
+\midrule
+Tổng số mẫu & 50\,000 & Cân bằng hai lớp \\
+Tập Train & 25\,000 & 12\,500 mẫu mỗi lớp \\
+Tập Test & 25\,000 & 12\,500 mẫu mỗi lớp \\
+Số lớp nhãn & 2 & 0: Tiêu cực, 1: Tích cực \\
+Độ dài TB & $\approx$230 từ & Median $\approx$170 từ \\
+Nguồn & HuggingFace \texttt{datasets} & \texttt{load\_dataset("imdb")} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bộ dữ liệu có phân phối nhãn hoàn toàn cân bằng (50/50), do đó không cần kỹ thuật oversampling hay class weighting.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{images/data_exploration.png}
+\caption{Phân phối độ dài văn bản (trái) và phân phối nhãn (phải) trong tập Train IMDB.}
+\label{fig:data-exploration}
+\end{figure}
+
+\section{Tiền xử lý dữ liệu}
+
+Quy trình tiền xử lý gồm 4 bước:
+
+\begin{enumerate}
+  \item \textbf{Tokenization}: chuyển văn bản về chữ thường, loại bỏ HTML tags và ký tự đặc biệt, tách theo khoảng trắng.
+  \item \textbf{Xây dựng từ điển}: giữ lại \texttt{MAX\_VOCAB\_SIZE\,=\,25\,000} từ phổ biến nhất với tần suất xuất hiện $\geq 2$ lần. Thêm hai token đặc biệt: \texttt{<pad>} (chỉ số 0) và \texttt{<unk>} (chỉ số 1).
+  \item \textbf{Numericalization}: ánh xạ mỗi từ sang chỉ số nguyên dựa trên từ điển.
+  \item \textbf{Padding/Truncating}: đưa tất cả chuỗi về độ dài cố định \texttt{MAX\_SEQ\_LEN\,=\,400} tokens bằng cách cắt bật (nếu dài hơn) hoặc thêm token \texttt{<pad>} (nếu ngắn hơn).
+\end{enumerate}
+
+Lý do chọn \texttt{MAX\_SEQ\_LEN\,=\,400}: theo thống kê trên bộ dữ liệu, percentile 90\% của độ dài văn bản là $\approx$458 từ. Chọn 400 tokens đảm bảo bao phủ phần lớn nội dung, đồng thời giữ chi phí tính toán hợp lý.
+
+\section{Kiến trúc mô hình - Bidirectional GRU}
+
+Mô hình \texttt{GRUSentimentClassifier} được định nghĩa như trong Bảng~\ref{tab:arch}.
+
+\begin{table}[H]
+\centering
+\caption{Kiến trúc mô hình GRU (A=1 - Advanced Blocks).}
+\label{tab:arch}
+\begin{tabular}{p{3.0cm}p{4.8cm}p{4.2cm}}
+\toprule
+Lớp & Cấu hình & Ý nghĩa \\
+\midrule
+\texttt{Embedding} & $25\,002 \times 256$ & Biểu diễn ngữ nghĩa từng từ dưới dạng vector 256 chiều; padding index không đóng góp gradient \\[0.3em]
+\texttt{Dropout} & $p = 0.3$ & Regularization trước GRU \\[0.3em]
+\texttt{GRU (BiDir.)} & $256 \to 256$, 2 tầng & Học ngữ cảnh từ 2 chiều; 256 hidden đủ nắm đặc trưng phức tạp; 2 tầng tạo biểu diễn phân cấp \\[0.3em]
+\texttt{Dropout} & $p = 0.3$ & Regularization trước FC \\[0.3em]
+\texttt{Max-Pool} & \texttt{output.max(dim=1)} & Lấy đặc trưng nổi bật nhất tại mọi vị trí chuỗi; tránh information bottleneck \\[0.3em]
+\texttt{Linear} & $1024 \to 1$ & Phân loại nhị phân; $1024 = 256 \times 4$ (last + max pool) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tổng số tham số có thể học: $\approx$\textbf{8,4M tham số}.
+
+Luồng xử lý trong phương thức \texttt{forward}:
+\begin{enumerate}
+  \item Embedding lookup + Dropout: text $(B, T) \to (B, T, 256)$
+  \item Bidirectional GRU: $(B, T, 256) \to \text{output }(B, T, 512),\; \text{hidden }(4, B, 256)$
+  \item Ghép last hidden + max pool: $[h_{\text{fwd}},\, h_{\text{bwd}},\, h_{\text{max}}] \to (B, 1024)$
+  \item Dropout + Linear: $(B, 1024) \to (B, 1) \to (B,)$ (sau squeeze)
+\end{enumerate}
+
+\section{Hàm mất mát và tối ưu}
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình hàm mất mát và optimizer.}
+\label{tab:optim}
+\begin{tabular}{p{3.5cm}p{4.5cm}p{4.0cm}}
+\toprule
+Thành phần & Giá trị & Lý do lựa chọn \\
+\midrule
+Loss function & BCEWithLogitsLoss & Phân loại nhị phân; ổn định số học hơn BCE+sigmoid riêng \\
+Optimizer & Adam & Adaptive LR; phù hợp gradient thưa trong NLP \\
+Learning Rate & $10^{-3}$ & Điểm khởi đầu phổ biến cho Adam trên NLP tasks \\
+Weight Decay & $10^{-5}$ & L2 regularization nhẹ tránh overfitting \\
+LR Scheduler & ReduceLROnPlateau & Giảm LR 50\% nếu val\_loss không giảm sau 3 epoch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Quy trình huấn luyện}
+
+Vòng lặp huấn luyện gồm các bước:
+\begin{enumerate}
+  \item Mỗi epoch duyệt qua toàn bộ tập train theo mini-batch (\texttt{BATCH\_SIZE\,=\,64}).
+  \item Tính loss, backpropagation, clip gradient norm $\leq 1.0$ (tránh exploding gradient).
+  \item Cập nhật tham số bằng Adam.
+  \item Đánh giá trên tập validation, ghi lại loss và accuracy.
+  \item Điều chỉnh learning rate qua scheduler.
+  \item Áp dụng Early Stopping với \texttt{PATIENCE\,=\,5}.
+\end{enumerate}
+
+Bốn kỹ thuật chống quá khớp được tích hợp đồng thời:
+\begin{itemize}
+  \item \textbf{Dropout} ($p=0.3$): trong lớp embedding và trước FC layer
+  \item \textbf{Weight Decay} ($\lambda=10^{-5}$): L2 regularization qua Adam
+  \item \textbf{Early Stopping} (\texttt{PATIENCE\,=\,5}): dừng khi val\_loss không giảm
+  \item \textbf{Gradient Clipping} (norm $\leq 1.0$): ổn định quá trình huấn luyện RNN
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  CHƯƠNG 4: KẾT QUẢ VÀ PHÂN TÍCH
+%% ─────────────────────────────────────────────────────────────────
+\chapter{Kết Quả và Phân Tích Thực Nghiệm}
+
+\section{Kết quả huấn luyện}
+
+Mô hình được huấn luyện tối đa 15 epoch với cơ chế Early Stopping. Bảng~\ref{tab:training} tóm tắt kết quả theo epoch điển hình.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả huấn luyện thực tế (dừng tại epoch 9 do Early Stopping, khôi phục model tại epoch 4).}
+\label{tab:training}
+\begin{tabular}{ccccc}
+\toprule
+Epoch & Train Loss & Train Acc & Val Loss & Val Acc \\
+\midrule
+1  & 0.5232 & 72.27\% & 0.3923 & 83.15\% \\
+2  & 0.3361 & 85.28\% & 0.2945 & 87.52\% \\
+3  & 0.2537 & 89.65\% & 0.2738 & 88.51\% \\
+4\textsuperscript{$\star$}  & 0.1883 & 92.53\% & \textbf{0.2707} & \textbf{89.50\%} \\
+5  & 0.1426 & 94.47\% & 0.2863 & 89.34\% \\
+6  & 0.1079 & 95.95\% & 0.3480 & 89.24\% \\
+7  & 0.0715 & 97.34\% & 0.3701 & 89.38\% \\
+8  & 0.0548 & 97.91\% & 0.4008 & 89.44\% \\
+9\textsuperscript{ES}  & 0.0307 & 98.93\% & 0.4463 & 89.34\% \\
+\bottomrule
+\end{tabular}
+\\[0.4em]
+\footnotesize{$\star$ Epoch tốt nhất (val\_loss thấp nhất = 0.2707); ES = Early Stopping kích hoạt.}
+\end{table}
+
+Từ epoch 5 trở đi, gap giữa train accuracy (${>}94\%$) và val accuracy ($\approx89\%$) bắt đầu giãn rộng - dấu hiệu overfitting nhẹ. Early Stopping kích hoạt tại epoch 9 và khôi phục model tốt nhất tại epoch 4 (val\_loss thấp nhất = 0.2707).
+
+\section{Đường Cong Học Tập và Quá Khớp}
+
+Hình~\ref{fig:learning-curves} thể hiện đường cong học tập của mô hình.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{images/learning_curves.png}
+\caption{Đường cong học tập - Loss và Accuracy trên tập Train và Validation.}
+\label{fig:learning-curves}
+\end{figure}
+
+Nhận xét:
+\begin{itemize}
+  \item Train loss giảm đều qua các epoch, cho thấy mô hình học được đặc trưng phân loại.
+  \item Val loss đạt thấp nhất tại epoch 4 (0.2707), sau đó tăng dần từ epoch 5 - biểu hiện của overfitting bắt đầu xảy ra. Dropout và Weight Decay làm chậm quá trình này.
+  \item Early Stopping dừng đúng lúc tại epoch 9, tránh mô hình bị quá khớp nặng.
+\end{itemize}
+
+\section{Thử nghiệm siêu tham số}
+
+Ba thí nghiệm được thực hiện để so sánh ảnh hưởng của Learning Rate và Batch Size:
+
+\begin{table}[H]
+\centering
+\caption{So sánh kết quả 3 thí nghiệm siêu tham số sau 5 epoch.}
+\label{tab:experiments}
+\begin{tabular}{p{3.2cm}p{2.2cm}cp{1.8cm}p{4.6cm}}
+\toprule
+Thí nghiệm & Learning Rate & Batch & Val Acc (ep5) & Nhận xét \\
+\midrule
+Exp 1 (baseline) & $10^{-3}$ & 64  & 89.52\% & Hội tụ nhanh, kết quả tốt nhất \\
+Exp 2 (LR nhỏ)   & $10^{-4}$ & 64  & 74.53\% & Học chậm rõ rệt, chưa hội tụ sau 5 epoch \\
+Exp 3 (BS lớn)   & $10^{-3}$ & 128 & 88.93\% & Gradient ổn định hơn, acc thấp hơn nhẹ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Phân tích:}
+\begin{itemize}
+  \item \textbf{Exp 1 vs Exp 2}: LR nhỏ hơn 10 lần ($10^{-4}$) khiến mô hình học chậm rõ rệt: Exp 2 chỉ đạt 74.53\% sau 5 epoch, trong khi Exp 1 đạt 89.52\%. LR nhỏ cần nhiều epoch hơn để hội tụ, phù hợp lý thuyết.
+  \item \textbf{Exp 1 vs Exp 3}: Batch size lớn hơn giúp ước lượng gradient ổn định hơn nhưng accuracy sau 5 epoch thấp hơn nhẹ (88.93\% vs 89.52\%) vì số lần cập nhật tham số ít hơn trong cùng số epoch.
+  \item \textbf{Kết luận}: LR\,=\,$10^{-3}$, Batch\,=\,64 là lựa chọn cân bằng tốt nhất cho bộ dữ liệu và kiến trúc này.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{images/hyperparameter_experiments.png}
+\caption{So sánh đường cong Val Loss và Val Accuracy cho 3 thí nghiệm siêu tham số.}
+\label{fig:experiments}
+\end{figure}
+
+\section{Đánh giá chi tiết trên tập Test}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả phân loại chi tiết trên tập Test (25\,000 mẫu).}
+\label{tab:test-results}
+\begin{tabular}{lcccc}
+\toprule
+Lớp & Precision & Recall & F1-score & Support \\
+\midrule
+Tiêu cực (0) & 0.91 & 0.88 & 0.89 & 12\,500 \\
+Tích cực (1) & 0.88 & 0.91 & 0.90 & 12\,500 \\
+\midrule
+Macro avg    & 0.90 & 0.90 & 0.90 & 25\,000 \\
+Weighted avg & 0.90 & 0.90 & 0.90 & 25\,000 \\
+\midrule
+\textbf{Accuracy} & \multicolumn{3}{c}{\textbf{89.61\%}} & 25\,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{images/confusion_matrix.png}
+\caption{Confusion Matrix của mô hình GRU trên tập Test IMDB.}
+\label{fig:confusion-matrix}
+\end{figure}
+
+\textbf{Phân tích lỗi:}
+\begin{itemize}
+  \item Mô hình có precision và recall cân bằng giữa hai lớp ($\approx$0.90), phù hợp với bộ dữ liệu cân bằng.
+  \item Lỗi phổ biến nhất là các bình luận có \textit{sentiment mơ hồ} hoặc chứa \textit{sarcasm}: ví dụ ``\textit{The film is so bad it's actually entertaining}'' - cảm xúc thực chất là tích cực nhưng diễn đạt theo kiểu tiêu cực.
+  \item Khoảng 10.4\% mẫu bị phân loại sai (FP\,=\,1515, FN\,=\,1083 trên 25\,000 mẫu), chủ yếu là các câu có confidence thấp (logit gần 0).
+  \item Mô hình đạt kết quả 89.61\% vượt trội so với RNN cơ bản ($\approx$75-80\%), tiệm cận kết quả của các mô hình GRU tốt nhất trong tài liệu \cite{zhang2018imdb}.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  CHƯƠNG 5: KẾT LUẬN VÀ ĐỀ XUẤT
+%% ─────────────────────────────────────────────────────────────────
+\chapter{Kết Luận và Đề Xuất Nâng Cao}
+
+\section{Kết luận}
+
+Báo cáo đã trình bày đầy đủ quá trình xây dựng và tối ưu hóa mô hình học sâu cho bài toán phân tích cảm xúc IMDB, bao quát từ phân tích dữ liệu, xây dựng mô hình, huấn luyện đến đánh giá và đề xuất nâng cao:
+
+\begin{table}[H]
+\centering
+\caption{Bảng tổng kết kết quả đạt được trong bài tập cá nhân.}
+\label{tab:requirements}
+\begin{tabular}{clp{7.5cm}}
+\toprule
+STT & Nội dung & Kết quả \\
+\midrule
+1 & Tải và khám phá dữ liệu & IMDB 50K mẫu, biểu đồ phân phối nhãn và độ dài \\
+2 & Tiền xử lý & Tokenization, vocabulary (25K từ), Padding (400 tokens) \\
+3 & Thiết kế mô hình & BiGRU 2 tầng + Embedding 256 + Max-Pool + Dropout + Linear \\
+4 & Loss và Optimizer & BCEWithLogitsLoss + Adam ($\eta$=1e-3, $\lambda$=1e-5) \\
+5 & Huấn luyện & 15 epoch tối đa, dừng tại epoch 9 (Early Stopping) \\
+6 & Regularization & Dropout (0.3) + Weight Decay (1e-5) + Early Stopping + Clip \\
+7 & Siêu tham số & 3 thí nghiệm: LR=1e-3/1e-4, Batch=64/128 \\
+8 & Trực quan hóa & Learning curves (loss + accuracy) Train \& Validation \\
+9 & Đánh giá chi tiết & Confusion Matrix + F1-score + Classification Report \\
+10 & Mở rộng lý thuyết & Attention Mechanism: đề xuất + triển khai + visualize \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mô hình Bidirectional GRU đạt test accuracy \textbf{89.62\%} và F1-score macro \textbf{0.8960} trên tập kiểm thử IMDB, vượt trội so với các baseline đơn giản (BoW + Logistic Regression: $\approx$80\%, RNN chuẩn: $\approx$80\%).
+
+\section{Đề xuất kỹ thuật nâng cao - Attention Mechanism}
+
+\subsection{Vấn đề của kiến trúc hiện tại}
+
+Kiến trúc GRU hiện tại chỉ sử dụng hidden state cuối cùng $h_T$ để phân loại. Điều này tạo ra \textit{information bottleneck}: mọi thông tin từ 400 bước thời gian phải được nén vào một vector 1024 chiều. Các từ quan trọng ở đầu chuỗi (ví dụ: ``\textit{This is absolutely brilliant...}'') có thể bị ``quên'' do cơ chế hồi quy.
+
+\subsection{Bahdanau Attention}
+
+Kỹ thuật Attention \cite{bahdanau2014attention} giải quyết vấn đề này bằng cách tính trọng số quan trọng $\alpha_t$ cho từng hidden state $h_t$:
+\begin{equation}
+  e_t = \mathbf{v}^\top \tanh\!\left(\mathbf{W}_a h_t\right),
+  \label{eq:attn-energy}
+\end{equation}
+\begin{equation}
+  \alpha_t = \frac{\exp(e_t)}{\sum_{k=1}^{T} \exp(e_k)}, \quad \sum_t \alpha_t = 1,
+  \label{eq:attn-softmax}
+\end{equation}
+\begin{equation}
+  \mathbf{c} = \sum_{t=1}^{T} \alpha_t h_t.
+  \label{eq:attn-context}
+\end{equation}
+
+Context vector $\mathbf{c}$ được tính là tổng có trọng số của tất cả hidden states, sau đó đưa qua FC layer để phân loại. Mô hình nâng cao \texttt{GRUWithAttention} được triển khai trong notebook.
+
+\subsection{Lợi ích kỳ vọng}
+
+\begin{itemize}
+  \item \textbf{Tăng accuracy}: theo tài liệu, GRU+Attention đạt 88-90\% trên IMDB, tăng khoảng 2-3\% so với GRU thuần túy \cite{yang2016hierarchical}.
+  \item \textbf{Khả năng giải thích}: trọng số $\alpha_t$ cho biết từ nào mô hình tập trung vào (có thể trực quan hóa như Heat map).
+  \item \textbf{Chi phí thêm nhỏ}: Attention layer chỉ thêm $\mathcal{O}(d_h)$ tham số - không đáng kể so với tổng số tham số mô hình.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{images/attention_weights.png}
+\caption{Trực quan hóa Attention Weights - GRU + Bahdanau Attention.}
+\label{fig:attention}
+\end{figure}
+
+\subsection{Hướng phát triển tiếp theo}
+
+Ngoài Attention Mechanism, các kỹ thuật nâng cao khác đáng xem xét:
+\begin{itemize}
+  \item \textbf{Transformer/BERT fine-tuning} \cite{vaswani2017attention,devlin2019bert}: thay toàn bộ kiến trúc GRU bằng pre-trained language model, có thể đạt $>$93\% trên IMDB.
+  \item \textbf{BatchNorm/LayerNorm}: chuẩn hóa giữa các tầng giúp ổn định gradient và giảm thời gian hội tụ.
+  \item \textbf{Pretrained Word Embeddings} (GloVe, FastText): khởi tạo embedding từ vector có sẵn thay vì học từ đầu, đặc biệt hữu ích khi dataset nhỏ.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────────
+%%  TÀI LIỆU THAM KHẢO
+%% ─────────────────────────────────────────────────────────────────
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\begin{thebibliography}{99}
+
+\bibitem{maas2011imdb}
+Maas, A.L.; Daly, R.E.; Pham, P.T.; Huang, D.; Ng, A.Y.; Potts, C.
+Learning Word Vectors for Sentiment Analysis.
+In \textit{Proceedings of the 49th Annual Meeting of the Association for Computational Linguistics (ACL)};
+Portland, OR, USA, 19-24 June 2011; pp. 142-150.
+Available online: \url{https://ai.stanford.edu/~amaas/data/sentiment/} (accessed on 27 May 2026).
+
+\bibitem{cho2014gru}
+Cho, K.; van Merrienboer, B.; Gulcehre, C.; Bahdanau, D.; Bougares, F.; Schwenk, H.; Bengio, Y.
+Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation.
+In \textit{Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)};
+Doha, Qatar, 25-29 October 2014; pp. 1724-1734.
+\url{https://doi.org/10.3115/v1/D14-1179}.
+
+\bibitem{chung2014gru}
+Chung, J.; Gulcehre, C.; Cho, K.; Bengio, Y.
+Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling.
+\textit{arXiv} \textbf{2014}, arXiv:1412.3555.
+
+\bibitem{bengio1994rnn}
+Bengio, Y.; Simard, P.; Frasconi, P.
+Learning Long-Term Dependencies with Gradient Descent is Difficult.
+\textit{IEEE Transactions on Neural Networks} \textbf{1994}, \textit{5}(2), 157-166.
+\url{https://doi.org/10.1109/72.279181}.
+
+\bibitem{schuster1997birnn}
+Schuster, M.; Paliwal, K.K.
+Bidirectional Recurrent Neural Networks.
+\textit{IEEE Transactions on Signal Processing} \textbf{1997}, \textit{45}(11), 2673-2681.
+\url{https://doi.org/10.1109/78.650093}.
+
+\bibitem{kingma2014adam}
+Kingma, D.P.; Ba, J.
+Adam: A Method for Stochastic Optimization.
+In \textit{Proceedings of the 3rd International Conference on Learning Representations (ICLR)};
+San Diego, CA, USA, 7-9 May 2015.
+\textit{arXiv} \textbf{2014}, arXiv:1412.6980.
+
+\bibitem{srivastava2014dropout}
+Srivastava, N.; Hinton, G.; Krizhevsky, A.; Sutskever, I.; Salakhutdinov, R.
+Dropout: A Simple Way to Prevent Neural Networks from Overfitting.
+\textit{Journal of Machine Learning Research} \textbf{2014}, \textit{15}, 1929-1958.
+Available online: \url{https://jmlr.org/papers/v15/srivastava14a.html} (accessed on 27 May 2026).
+
+\bibitem{bahdanau2014attention}
+Bahdanau, D.; Cho, K.; Bengio, Y.
+Neural Machine Translation by Jointly Learning to Align and Translate.
+In \textit{Proceedings of the 3rd International Conference on Learning Representations (ICLR)};
+San Diego, CA, USA, 7-9 May 2015.
+\textit{arXiv} \textbf{2014}, arXiv:1409.0473.
+
+\bibitem{vaswani2017attention}
+Vaswani, A.; Shazeer, N.; Parmar, N.; Uszkoreit, J.; Jones, L.; Gomez, A.N.; Kaiser, L.; Polosukhin, I.
+Attention Is All You Need.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)};
+2017; Vol. 30, pp. 5998-6008.
+
+\bibitem{devlin2019bert}
+Devlin, J.; Chang, M.-W.; Lee, K.; Toutanova, K.
+BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.
+In \textit{Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)};
+Minneapolis, MN, USA, 2-7 June 2019; pp. 4171-4186.
+\url{https://doi.org/10.18653/v1/N19-1423}.
+
+\bibitem{yang2016hierarchical}
+Yang, Z.; Yang, D.; Dyer, C.; He, X.; Smola, A.; Hovy, E.
+Hierarchical Attention Networks for Document Classification.
+In \textit{Proceedings of the 2016 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)};
+San Diego, CA, USA, 12-17 June 2016; pp. 1480-1489.
+\url{https://doi.org/10.18653/v1/N16-1174}.
+
+\bibitem{zhang2018imdb}
+Zhang, X.; Zhao, J.; LeCun, Y.
+Character-level Convolutional Networks for Text Classification.
+In \textit{Advances in Neural Information Processing Systems (NeurIPS)};
+2015; Vol. 28, pp. 649-657.
+
+\bibitem{goyal2017large}
+Goyal, P.; Dollár, P.; Girshick, R.; Noordhuis, P.; Wesolowski, L.; Kyrola, A.; Tulloch, A.; Jia, Y.; He, K.
+Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour.
+\textit{arXiv} \textbf{2017}, arXiv:1706.02677.
+
+\bibitem{d2l}
+Zhang, A.; Lipton, Z.C.; Li, M.; Smola, A.J.
+Dive into Deep Learning.
+Cambridge University Press, 2023.
+Available online: \url{https://d2l.ai} (accessed on 27 May 2026).
+
+\end{thebibliography}
+
+\end{document}

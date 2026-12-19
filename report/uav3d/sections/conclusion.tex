@@ -1,0 +1,34 @@
+\section{Kết luận cho phần mở rộng UAV}
+Phần việc TV5 cung cấp pipeline độc lập từ DEM có seed, môi trường 3D,
+SPSO, kiểm tra tính khả thi đến JSON, bảng và hình. Thí nghiệm tách terrain
+tuning/test, ghi cả thất bại và so sánh các lựa chọn thiết kế với ngân sách
+đánh giá bằng nhau. Kết quả định lượng của mục 6.2 có thể tích hợp vào
+báo cáo nhóm mà không cần thay pipeline 2D của các thành viên khác.
+
+\section{Giới hạn và diễn giải so sánh}
+Ba địa hình nhân tạo, một dạng bố trí hai trụ và một cặp đầu--đích theo mỗi
+terrain chỉ là phạm vi nhỏ. Số liệu phụ thuộc số waypoint, khởi tạo, hướng
+cho phép và trọng số; không ngoại suy sang mọi môi trường UAV. Bản này chưa
+thử DEM đo thực, vật cản động, mô hình gió, tốc độ, năng lượng hay điều khiển
+bay; đường gấp khúc chưa có bảo đảm độ cong/trơn liên tục.
+Thời gian có overhead của \texttt{tracemalloc}; bộ nhớ đo được là đỉnh cấp
+phát Python, không phải toàn bộ RSS. Không có chứng nhận tối ưu cho đường 3D.
+
+A* có thể mở rộng trạng thái với hướng và độ cao để mô hình hóa động học,
+nhưng phải xác định đồ thị, độ phân giải và hàm chi phí tương ứng. Số trạng
+thái tăng theo tích các mức rời rạc và các chiều trạng thái bổ sung. Baseline
+A* 2D của nhóm hiện giải một bài toán khác, nên không dùng trực tiếp chiều dài
+của nó làm mốc tối ưu cho mục tiêu $F$ 3D. Cần một thực nghiệm cùng mô hình
+mới có thể kết luận về ưu thế tốc độ/chất lượng so với A* 3D.
+
+Định lý No Free Lunch \cite{nfl} xét hiệu năng trung bình trên toàn bộ hàm
+mục tiêu dưới các giả thiết của định lý. Đối với dự án, bài học thiết kế là
+khai thác cấu trúc bài toán và kiểm chứng trên phân bố nhiệm vụ quan tâm.
+Thí nghiệm hữu hạn này không phải chứng minh định lý hay bằng chứng SPSO
+luôn thắng một thuật toán khác.
+
+\section{Phần tổng kết chung chờ tích hợp}
+Kết luận cuối về A*, Theta*, ACO và Hybrid-ACO cần kết quả thống nhất từ
+TV1--TV4. Phần này chưa xác nhận đóng góp của nhóm, kết quả kiểm tra toàn repo
+sau merge hoặc video tổng hợp. Các đầu việc đó được giữ trong danh sách chờ,
+không dùng số liệu cũ của template để lấp chỗ trống.

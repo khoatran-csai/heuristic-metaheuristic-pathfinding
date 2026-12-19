@@ -1,0 +1,69 @@
+\subsection{Phạm vi và dữ liệu đầu vào}
+Phần mở rộng dùng biểu diễn cầu và tìm kiếm bầy đàn lấy cảm hứng từ
+SPSO \cite{phung2021,reference}. Python được hiện thực trên giao diện
+\texttt{BasePlanner}, \texttt{Terrain3DEnv} và \texttt{PlanResult} của nhóm.
+Thực nghiệm dùng địa hình nhân tạo có seed; đây là đánh giá biến thể của nhóm,
+chưa tái lập bộ DEM thực của paper.
+
+Đầu vào gồm ma trận độ cao DEM $Z$, độ phân giải $r$, hai điểm đầu/cuối
+$s,g\in\mathbb R^3$, giới hạn độ cao tương đối $[h_{\min},h_{\max}]$, các vùng
+cấm hình trụ và cấu hình SPSO. DEM nội suy song tuyến tính; chỉ số ma trận
+là $[y/r,x/r]$. Tất cả chiều dài dùng cùng một đơn vị quy ước.
+$z$ là độ cao tuyệt đối; $h(x,y,z)=z-Z(x,y)$ là độ cao trên mặt đất.
+Đầu ra thành công là đường gấp khúc khả thi $P=(s,p_1,\ldots,p_N,g)$,
+chi phí và thống kê tìm kiếm. Nếu hết ngân sách mà chưa có đường khả thi,
+đầu ra báo thất bại, đường rỗng và chi phí vô hạn.
+
+\subsection{Biểu diễn và ràng buộc}
+Hạt có $3N$ biến $(\rho_i,\psi_i,\phi_i)$, với góc nâng $\psi$ đo từ XY,
+hướng $\phi$ đo từ trục $+X$. Với $p_0=s$:
+\[
+p_i=p_{i-1}+\rho_i(\cos\psi_i\cos\phi_i,
+                         \cos\psi_i\sin\phi_i,\sin\psi_i).
+\]
+Điểm đích được nối cố định sau $p_N$. Góc hướng được chặn quanh hướng
+$s\rightarrow g$, góc nâng có giới hạn leo/hạ, và
+$10^{-6}\le\rho_i\le 2\lVert g-s\rVert/N$.
+Đó là giới hạn miền tìm kiếm, không tự bảo đảm góc rẽ giữa hai đoạn.
+Do đó tính khả thi còn kiểm tra trực tiếp mọi đoạn, bao gồm đoạn cuối tới đích:
+miền XY; $h_{\min}\le h\le h_{\max}$ trên toàn đoạn; vùng cấm;
+góc leo/hạ tuyệt đối tối đa $45^\circ$; góc đổi hướng ngang tối đa $45^\circ$;
+và thay đổi góc leo giữa hai đoạn tối đa $45^\circ$.
+Đoạn có hình chiếu XY bằng không bị loại, ngoại trừ truy vấn đứng yên $s=g$.
+Các giới hạn này là mô hình hình học, chưa phải chứng nhận động lực học UAV.
+
+Với vùng trụ tâm $c_k$, bán kính $R_k$, mã dùng bán kính nới $C_k=R_k+D$;
+$D$ là khoảng nới bảo thủ theo ký hiệu kích thước UAV trong nguồn.
+Trụ có thể có trần độ cao tuyệt đối hoặc kéo dài vô hạn. Khoảng cách
+$d_{ik}$ là khoảng cách nhỏ nhất từ tâm đến hình chiếu phần đoạn nằm dưới trần.
+Một đường chạm biên $d_{ik}=C_k$ cũng bị loại.
+
+\subsection{Hàm mục tiêu và các khác biệt với nguồn}
+Với các đoạn $v_i=p_{i+1}-p_i$, mô hình của nhóm tối thiểu hóa:
+\[
+F(P)=5F_1+100F_2+10F_3+F_4,
+\quad F_1=\sum_i\lVert v_i\rVert,
+\quad F_3=\sum_{p\in P}\left|h(p)-\frac{h_{\min}+h_{\max}}2\right|.
+\]
+\[
+F_2=\sum_{i,k}T_k(d_{ik}),\qquad
+T_k(d)=\begin{cases}
+\infty & d\le C_k,\\
+C_k+S-d & C_k<d\le C_k+S,\\
+0 & d>C_k+S.
+\end{cases}
+\]
+$S$ là bề rộng vành nguy hiểm. Đặt $\theta_i$ là góc giữa hình chiếu XY
+của hai đoạn liên tiếp và $\alpha_i=\operatorname{atan2}(v_{iz},\lVert v_{i,xy}\rVert)$:
+\[
+F_4=\sum_i\theta_i+\sum_i|\alpha_{i+1}-\alpha_i|.
+\]
+Góc tính bằng radian; nếu vi phạm ràng buộc cứng thì $F=\infty$, ngay cả
+khi trọng số của thành phần tương ứng bằng không. Thành phần $F_3$ tính cả
+hai đầu đường bay.
+
+Paper, mã MATLAB và khung Python có khác biệt về quy ước góc/độ cao.
+Bản này chọn tọa độ cầu chuẩn góc nâng từ XY, độ cao tuyệt đối, kiểm tra
+đoạn liên tục trên DEM nội suy, không kẹp waypoint Đề-các vào biên, và áp dụng
+giới hạn góc cứng. Các lựa chọn đó được đặc tả riêng trong
+\texttt{docs/spso-model.md}; không dùng số liệu paper làm số liệu của nhóm.

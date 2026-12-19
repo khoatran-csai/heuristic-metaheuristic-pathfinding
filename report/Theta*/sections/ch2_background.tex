@@ -1,0 +1,58 @@
+\chapter{Cơ Sở Lý Thuyết}
+
+\section{Lưới 8-liên thông}
+
+Bản đồ là lưới \texttt{grid[H][W]} gồm các ký tự: \texttt{.} là ô trống và \texttt{@} là tường. Ô $(r,c)$ (hàng, cột) là một đỉnh, nối với tối đa 8 ô lân cận: 4 hướng thẳng với chi phí $1$ và 4 hướng chéo với chi phí $\sqrt{2}$.
+
+Theo quy ước của MovingAI, \textbf{không cắt góc}: một bước chéo chỉ hợp lệ khi cả hai ô kề trực giao của nó đều trống. Quy tắc này được dùng cho cả di chuyển lưới lẫn kiểm tra LOS.
+
+\section{Heuristic octile}
+
+Với $\Delta_{\max}=\max(|\Delta r|,|\Delta c|)$ và $\Delta_{\min}=\min(|\Delta r|,|\Delta c|)$, khoảng cách octile là
+\begin{equation}
+  h_{\text{oct}} = \Delta_{\max} + (\sqrt{2}-1)\,\Delta_{\min},
+  \label{eq:octile}
+\end{equation}
+tính trong $O(1)$. Đây là độ dài đường ngắn nhất trên lưới 8-liên thông không vướng, nên admissible và consistent cho A*.
+
+\section{Nhắc lại A*}
+
+A* là Dijkstra với hàng đợi Min-Heap xếp theo $f(n)=g(n)+h(n)$. Khi $h$ consistent, mỗi đỉnh được lấy ra khỏi heap và mở rộng đúng một lần (tập CLOSED). Cài đặt dùng \texttt{heapq} với phần tử $(f,h,\text{bộ đếm},g,\text{đỉnh})$: hòa $f$ thì ưu tiên $h$ nhỏ hơn, rồi thứ tự chèn. Phần tử lỗi thời bị bỏ qua khi lấy ra (lazy deletion): đỉnh đã đóng, hoặc $g$ lưu trong phần tử lớn hơn $g$ hiện tại của đỉnh. Việc so sánh trực tiếp giá trị $g$ đã lưu tránh được sai số làm tròn khi tính lại $g$ từ $f-h$. Phép nới lỏng nằm trong một phương thức riêng, \texttt{update\_vertex}, để Theta* ghi đè.
+
+\section{Tầm nhìn thẳng và Bresenham}
+
+Thuật toán Bresenham \cite{bresenham1965} liệt kê các ô nguyên nằm trên đoạn thẳng giữa hai ô. Hàm \texttt{line\_of\_sight}$(a,b)$ trả về đúng khi mọi ô trên đường Bresenham từ $a$ đến $b$ đều trống, và với mỗi bước chéo thì hai ô kề trực giao cũng trống (để đoạn thẳng không lọt qua khe giữa hai tường chéo). Hàm thoát sớm ở ô vướng đầu tiên và không cấp phát danh sách trong vòng lặp.
+
+Lưu ý: đường Bresenham từ $a$ đến $b$ và từ $a$ đến một ô $b'$ nằm giữa có thể đi qua các ô khác nhau. Điều này dẫn đến một hiện tượng sẽ thấy ở phản ví dụ (Mục~\ref{sec:cex}).
+
+\textbf{Kiểm tra hình học chính xác.} Để biết LOS có an toàn không, chương trình so \texttt{line\_of\_sight} với một phép thử chính xác (số hữu tỉ): đoạn thẳng nối hai tâm ô có đi vào phần trong của ô tường nào không. Trên \GeoPairs{} cặp có thứ tự (100 lưới ngẫu nhiên $10\times10$, mật độ 0.25):
+\begin{itemize}
+  \item \GeoUnsafe{} cặp được LOS chấp nhận trong khi đoạn thẳng cắt qua tường. Bước chéo của Bresenham luôn kiểm tra thêm hai ô kề, nên mọi ô mà đoạn thẳng đi qua đều được xét: LOS là \textit{bảo thủ}.
+  \item \GeoRejected{} cặp (\GeoRejectedPct\,\%) bị LOS bác bỏ dù đoạn thẳng không vào phần trong ô tường nào. Đó là các đoạn chỉ chạm góc ô tường hoặc lọt qua khe giữa hai tường chéo, mà quy tắc không cắt góc cấm.
+  \item \GeoAsym{} cặp (\GeoAsymPct\,\%) cho kết quả khác nhau khi đổi chiều $a\to b$ thành $b\to a$.
+\end{itemize}
+
+\section{Theta* cơ bản}
+
+Trong A*, cha của $s'$ bắt buộc là đỉnh vừa mở rộng $s$ (kề $s'$). Basic Theta* \cite{nash2007theta} thêm một lựa chọn (Hình~\ref{fig:pseudo}): nếu cha của $s$, ký hiệu $p=\text{parent}(s)$, nhìn thấy trực tiếp $s'$, thì nối $p$ thẳng tới $s'$ và bỏ qua $s$.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.92\textwidth}
+\small
+\begin{verbatim}
+update_vertex(s, s2):
+  p = parent[s]
+  if line_of_sight(grid, p, s2):        # path 2
+      if g[p] + c(p, s2) < g(s2):
+          g(s2) = g[p] + c(p, s2); parent[s2] = p; push s2
+  else:                                  # path 1 (plain A*)
+      if g[s] + c(s, s2) < g(s2):
+          g(s2) = g[s] + c(s, s2); parent[s2] = s; push s2
+\end{verbatim}
+\end{minipage}
+\caption{Phép nới lỏng của Basic Theta*; khung tìm kiếm (lấy đỉnh nhỏ nhất, đưa vào CLOSED, duyệt lân cận chưa đóng) giống A*.}
+\label{fig:pseudo}
+\end{figure}
+
+Hai điểm cài đặt cần nêu. Thứ nhất, chi phí $c(a,b)$ là khoảng cách Euclid giữa tâm hai ô, nên đường đi có độ dài Euclid thực. Thứ hai, heuristic của Theta* là khoảng cách Euclid thay vì octile, vì octile có thể lớn hơn độ dài đường any-angle thực nên không còn admissible.

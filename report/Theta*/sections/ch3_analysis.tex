@@ -1,0 +1,59 @@
+\chapter{Phân Tích Thuật Toán}
+
+\section{Phân loại: complete và heuristic any-angle}
+
+\textbf{Theta* là complete} (trên đồ thị lưới hữu hạn). Phác thảo lập luận: khi một đỉnh $s$ được mở rộng, mọi lân cận $s'$ chưa đóng của nó đều gặp \texttt{update\_vertex}. Nếu $g(s')=\infty$ thì một trong hai nhánh (đường 1 hoặc đường 2) luôn đặt được giá trị hữu hạn, vì điều kiện so sánh với $\infty$ luôn đúng. Do đó mọi đỉnh kề một đỉnh đã mở rộng đều được sinh ra; lặp lại cho đến khi OPEN rỗng thì mọi đỉnh liên thông với đỉnh xuất phát qua các bước lưới đều được sinh ra, kể cả đích. Mỗi cạnh trong đường trả về hoặc là bước lưới hợp lệ, hoặc là đoạn đã qua kiểm tra LOS, nên đường đi không đi xuyên tường theo mô hình LOS.
+
+\textbf{Theta* không tối ưu tuyệt đối.} Đây là thuật toán heuristic: đường trả về thường ngắn hơn A* nhưng không bảo đảm là đường ngắn nhất trong không gian liên tục (any-angle); theo bài báo gốc, Theta* cho đường ngắn chứ không bảo đảm đường ngắn nhất \cite{nash2007theta}. Mục tiếp theo dựng một phản ví dụ cụ thể (Hình~\ref{fig:cex}).
+
+Về mức tham chiếu: ``tối ưu'' trong báo cáo này là đường ngắn nhất trên \textit{đồ thị tầm nhìn} có đỉnh là tâm các ô trống và cạnh nối mọi cặp $(a,b)$ thỏa \texttt{line\_of\_sight}$(a,b)$ (cạnh có hướng, vì Bresenham không đối xứng), tìm bằng Dijkstra. Đó là tối ưu theo mô hình LOS của chương trình, không phải đường ngắn nhất trong mặt phẳng liên tục (đường đó có thể rẽ tại góc ô thay vì tại tâm ô).
+
+\section{Phản ví dụ hình học}
+\label{sec:cex}
+
+Tìm kiếm có hạt giống cố định trên các lưới ngẫu nhiên kích thước $n=5,6,\dots,10$ (mật độ 0.15, 0.2, 0.25, 0.3; 80 hạt giống mỗi mật độ; tối đa 12 cặp mỗi lưới; dừng ở kích thước đầu tiên có kết quả), tìm trường hợp Theta* dài hơn tối ưu đồ thị tầm nhìn hơn \Margin\,\%. Ở $n=5$, kích thước nhỏ nhất đã thử, tìm thấy \CexHits{} cặp thỏa điều kiện; báo cáo chọn cặp có chênh lệch lớn nhất. Các số liệu đầy đủ nằm trong \texttt{results/thetastar/counterexample.json} và bản đồ trong \texttt{counterexample.map}.
+
+Bản đồ $\CexSize\times\CexSize$ (hàng 0 ở trên; $(r,c)$ = hàng, cột), xuất phát $S=\CexStart$, đích $G=\CexGoal$:
+\begin{center}
+\begin{minipage}{0.3\textwidth}
+\begin{verbatim}
+...@.
+..@..
+.....
+....@
+.@...
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{counterexample.png}
+\caption{Phản ví dụ: đường của Theta* (đỏ) và đường tối ưu theo đồ thị tầm nhìn (xanh, nét đứt). $S$ ở $(0,1)$, $G$ ở $(4,2)$.}
+\label{fig:cex}
+\end{figure}
+
+\textbf{Số liệu.} Đường của Theta* là $S\to(2,1)\to(3,2)\to G$, dài $2+\sqrt{2}+1=3+\sqrt{2}\approx\CexTheta$. Đường tối ưu là đoạn thẳng $S\to G$, dài $\sqrt{17}\approx\CexOpt$. Chênh lệch là \CexGap\,\%.
+
+\textbf{Đoạn $S\to G$ hợp lệ.} Bresenham từ $S$ đến $G$ đi qua $(0,1),(1,1),(2,1),(3,2),(4,2)$, đều là ô trống, và bước chéo $(2,1)\to(3,2)$ có hai ô kề $(2,2),(3,1)$ đều trống, nên \texttt{line\_of\_sight}$(S,G)$ là đúng (kết quả chương trình ghi trong file JSON). Đoạn liên tục cũng không chạm tường: cột của đoạn là $1+r/4$, nên ở hàng $r=1.5$ (mép dưới ô tường $(1,2)$, chiếm cột $1.5$ đến $2.5$) đoạn mới ở cột $1.375<1.5$; các ô tường còn lại không giao với đoạn. Vậy đây là phản ví dụ thật trong không gian liên tục, không chỉ là hệ quả của mô hình LOS.
+
+\textbf{Vì sao Theta* bỏ lỡ.} Để $G$ nhận $S$ làm cha, Theta* phải mở rộng một đỉnh $s$ kề $G$ mà $\text{parent}(s)=S$, rồi mới gọi \texttt{line\_of\_sight}$(S,G)$. Cha của một đỉnh chỉ có thể là đỉnh vừa mở rộng hoặc cha của nó, nên một đường tắt qua đỉnh không nằm trên chuỗi cha của tìm kiếm thì không bao giờ được thử. Dữ liệu của phản ví dụ khớp với lập luận này:
+\begin{itemize}
+  \item Với quy tắc không cắt góc, $G$ có đúng 3 lân cận lưới: $(3,2)$, $(3,3)$, $(4,3)$ (ô $(3,1)$ và $(4,1)$ bị loại vì $(4,1)$ là tường).
+  \item Cha cuối cùng của cả ba đều là $(2,1)$, không phải $S$; và \texttt{line\_of\_sight}$(S,\cdot)$ tới cả ba đều sai (đã ghi trong file JSON). Đỉnh đã mở rộng không đổi cha nữa, nên nếu một trong ba đỉnh này từng được mở rộng thì cha lúc đó cũng là $(2,1)$. Vì thế phép thử \texttt{line\_of\_sight}$(S,G)$ không bao giờ được thực hiện: nếu có, $g(G)$ sẽ được đặt về $\sqrt{17}$, nhỏ hơn giá trị cuối cùng $\CexTheta$.
+  \item Ví dụ với $(3,2)$: Bresenham từ $S$ đến $(3,2)$ đi qua $(1,1),(2,2)$, tức là bước chéo $(1,1)\to(2,2)$ lọt giữa tường $(1,2)$ và ô $(2,1)$, bị quy tắc không cắt góc bác bỏ. (Về hình học, đoạn thẳng liên tục $S\to(3,2)$ đi đúng qua góc ô $(1,2)$ tại hàng 1.5, cột 1.5.) Trong khi đó đường Bresenham từ $S$ đến $G$ lại đi qua $(2,1)$ rồi $(3,2)$: hai đường kết thúc khác nhau chọn ô khác nhau, nên một đỉnh nằm trên đường thẳng $S\to G$ vẫn có thể không được $S$ ``nhìn thấy''.
+\end{itemize}
+Ngoài ra, chuỗi cha $G\leftarrow(3,2)\leftarrow(2,1)\leftarrow S$ chính là đường Theta* trả về, nên kết quả thực tế khớp với giải thích.
+
+\section{Độ phức tạp}
+
+Ký hiệu $|V|$ là số ô trống, $|E|\le 8|V|$ là số cạnh lưới, $L_{\max}$ là số bước Bresenham tối đa của một lần kiểm tra LOS (không vượt quá $\max(H,W)$).
+
+\textbf{A*}: mỗi đỉnh được mở rộng một lần (tập CLOSED), mỗi cạnh gây tối đa một lần nới lỏng, và mỗi lần nới lỏng thành công là một thao tác heap $O(\log|V|)$. Tổng thời gian $O(|E|\log|V|)$. Bộ nhớ gồm $g$, \texttt{parent}, CLOSED và heap: $O(|V|)$ (heap có tối đa $|E|\le 8|V|$ phần tử do lazy deletion).
+
+\textbf{Theta*}: mỗi lần nới lỏng thêm một lần \texttt{line\_of\_sight}, tốn tối đa $O(L_{\max})$ bước. Số lần nới lỏng là $O(|E|)$, nên phần LOS tốn $O(L_{\max}\cdot|E|)$ và tổng là
+\begin{equation}
+  T_{\text{Theta*}} = O\!\left(L_{\max}\cdot|E| + |E|\log|V|\right).
+  \label{eq:thetacomplexity}
+\end{equation}
+Bộ nhớ vẫn $O(|V|)$ vì LOS chỉ dùng $O(1)$ bộ nhớ phụ. Trên lưới vuông $n\times n$ ta có $L_{\max}=n=\sqrt{|V|}$, nên cận xấu nhất của số hạng LOS là $O(|V|^{1.5})$, tức độ dốc log-log có thể lên tới $1.5$ trong trường hợp xấu nhất; Mục~\ref{sec:scaling} đối chiếu cận này với đo đạc.

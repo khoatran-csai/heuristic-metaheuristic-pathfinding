@@ -45,12 +45,17 @@ planners:
     n_iterations: 200
     n_waypoints: 10
     w: 0.729
+    w_damp: 1.0
+    velocity_fraction: 0.2
     c1: 1.494
     c2: 1.494
     h_min: 10.0
     h_max: 150.0
     phi_max_deg: 45.0
     psi_max_deg: 45.0
+    climb_change_max_deg: 45.0
+    uav_diameter: 1.0
+    danger_distance: 5.0
     weights:
       length: 5.0
       threat: 100.0

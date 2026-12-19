@@ -1,0 +1,53 @@
+\subsection{Kết quả thực đo}
+
+Tổng cộng 270 lượt test; 270 lượt khả thi và 0 lượt thất bại. Tập tuning và tập test không trùng terrain hoặc optimizer seed. Cấu hình được giữ nguyên sau kiểm tra tuning.
+
+\begin{table}[H]\centering\small
+
+\caption{30 lần mỗi terrain/cấu hình; IQR là độ rộng khoảng tứ phân vị. Thời gian là median trên mọi lần chạy, đơn vị giây.}
+
+\input{../../results/spso_3d/test/summary.tex}
+
+\end{table}
+
+Terrain 101, baseline: 30/30 khả thi, median $F=509.51$, IQR $21.68$; median chiều dài 98.57.
+
+Terrain 102, baseline: 30/30 khả thi, median $F=581.88$, IQR $17.80$; median chiều dài 111.51.
+
+Terrain 103, baseline: 30/30 khả thi, median $F=531.20$, IQR $23.89$; median chiều dài 102.96.
+
+\subsection{Ablation và độ nhạy}
+
+Hai so sánh ghép cặp theo optimizer seed trên từng terrain: bỏ khởi tạo hỗn hợp (uniform init) và giảm quán tính từ 0.729 xuống 0.4. Dùng Wilcoxon hai phía; hiệu chỉnh Holm trên toàn bộ so sánh có đủ cặp. Kiểm định chỉ xét cặp mà cả hai lần chạy thành công; tỷ lệ thành công báo riêng.
+
+\begin{table}[H]\centering\small
+
+\caption{Hiệu $F_{baseline}-F_{variant}$ âm nghiêng về baseline. $p_H$ là p-value đã hiệu chỉnh Holm.}
+
+\begin{tabular}{llrrr}\toprule
+
+Terrain & Variant & Cặp & Median hiệu $F$ & $p_H$ \\
+
+\midrule
+
+101 & uniform\_init & 30 & -9.66 & 0.2522 \\
+
+101 & low\_inertia & 30 & -15.89 & 0.0142 \\
+
+102 & uniform\_init & 30 & 7.81 & 0.3285 \\
+
+102 & low\_inertia & 30 & -10.86 & 0.0233 \\
+
+103 & uniform\_init & 30 & -18.98 & 0.0452 \\
+
+103 & low\_inertia & 30 & -6.36 & 0.3038 \\
+
+\bottomrule\end{tabular}\end{table}
+
+Có 3/6 so sánh có $p_H<0.05$. Không có cơ sở suy rộng một cấu hình tốt hơn trên mọi địa hình. Độ nhạy này mô tả các cấu hình đã thử với cùng 1.220 lần đánh giá; không phải tìm kiếm toàn bộ không gian tham số.
+
+\subsection{Môi trường đo}
+
+CPU: Intel(R) Core(TM) Ultra 5 225U. Python 3.10.12; numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, pyyaml 6.0.4, pytest 9.2.0.
+
+Git revision nguồn test: \texttt{522a48104655}; trạng thái tracked files khi bắt đầu: sạch. Các lượt chạy tuần tự trên CPU. Thời gian có overhead của tracemalloc; bộ nhớ trong JSON/CSV là đỉnh cấp phát Python (MiB), không phải RSS.
