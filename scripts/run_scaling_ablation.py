@@ -68,7 +68,7 @@ def run_ablation(config,out,quick,names):
     fig,ax = plt.subplots(figsize=(6,4))
     rates = frame.groupby("algorithm").success.mean()*100
     ax.bar(rates.index,rates.values)
-    ax.set(ylabel="Success (%)",title="Tuning: pure ACO vs nominal Hybrid")
+    ax.set(ylabel="Success (%)",title="Tuning: pure ACO vs Hybrid")
     fig.tight_layout()
     fig.savefig(figdir/"ablation_pure_hybrid.png",dpi=300)
     plt.close(fig)
