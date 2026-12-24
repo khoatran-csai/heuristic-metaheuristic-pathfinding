@@ -1,0 +1,14 @@
+{
+  "saved": {
+    "alpha": 1.0,
+    "beta": 4.0,
+    "rho": 0.3
+  },
+  "fresh": {
+    "alpha": 1.0,
+    "beta": 4.0,
+    "rho": 0.1
+  },
+  "settings": 27,
+  "tied_best": 26
+}

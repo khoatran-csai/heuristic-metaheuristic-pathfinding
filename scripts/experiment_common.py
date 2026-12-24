@@ -170,6 +170,12 @@ def write_map(grid, path, verify_existing=False):
     return str(path)
 
 
+def portable(items):
+    """Scenario identity without machine paths; write_map already checks grid contents."""
+    return [dict({k:v for k,v in x.items() if k not in ("grid_file","grid_sha256")},
+                 source_map=x["source_map"].replace("\\","/")) for x in items]
+
+
 def discover(config, out, quick=False, verify_existing=False):
     """Index parity defines the split before sampling; crop without rescaling."""
     out = Path(out)
@@ -238,8 +244,7 @@ def discover(config, out, quick=False, verify_existing=False):
     split_path = out/"scenario_split.json"
     if verify_existing and split_path.exists():
         previous = json.loads(split_path.read_text())
-        remove_hash = lambda items: [{k:v for k,v in x.items() if k != "grid_sha256"} for x in items]
-        if remove_hash(previous) != remove_hash(chosen):
+        if portable(previous) != portable(chosen):
             raise ValueError("Selected scenarios changed; use a new output directory.")
     split_path.write_text(json.dumps(chosen, indent=2), encoding="utf-8")
     for issue in issues:

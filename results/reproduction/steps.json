@@ -1,0 +1,128 @@
+[
+  {
+    "step": "pytest",
+    "command": "python -m pytest -q -p no:cacheprovider",
+    "exit_code": 0,
+    "seconds": 33.0
+  },
+  {
+    "step": "cli_astar",
+    "command": "python main.py --planner astar --scen data/movingai/sample/sample_room.map.scen --scen-idx 3 --ascii",
+    "exit_code": 0,
+    "seconds": 0.7
+  },
+  {
+    "step": "cli_thetastar",
+    "command": "python main.py --planner thetastar --scen data/movingai/sample/sample_room.map.scen --scen-idx 3 --save-plot outputs/reproduction/thetastar_sample.png",
+    "exit_code": 0,
+    "seconds": 1.3
+  },
+  {
+    "step": "cli_aco",
+    "command": "python main.py --planner aco --scen data/movingai/sample/sample_room.map.scen --scen-idx 0 --seed 42",
+    "exit_code": 0,
+    "seconds": 12.5
+  },
+  {
+    "step": "cli_hybrid_aco",
+    "command": "python main.py --planner hybrid_aco --scen data/movingai/sample/sample_room.map.scen --scen-idx 0 --seed 42",
+    "exit_code": 0,
+    "seconds": 7.9
+  },
+  {
+    "step": "cli_spso",
+    "command": "python main.py --planner spso_3d --terrain-seed 42 --seed 3 --save-result outputs/reproduction/uav.json --save-plot outputs/reproduction/uav.png",
+    "exit_code": 0,
+    "seconds": 2.2
+  },
+  {
+    "step": "validate_spso_test",
+    "command": "python scripts/validate_spso_results.py results/spso_3d/test",
+    "exit_code": 0,
+    "seconds": 1.1
+  },
+  {
+    "step": "validate_spso_tuning",
+    "command": "python scripts/validate_spso_results.py results/spso_3d/tuning",
+    "exit_code": 0,
+    "seconds": 0.7
+  },
+  {
+    "step": "validate_spso_encoding",
+    "command": "python scripts/validate_spso_results.py results/spso_3d/encoding",
+    "exit_code": 0,
+    "seconds": 1.1
+  },
+  {
+    "step": "validate_spso_paper",
+    "command": "python scripts/validate_spso_results.py results/spso_3d/paper",
+    "exit_code": 0,
+    "seconds": 0.9
+  },
+  {
+    "step": "spso_test",
+    "command": "python scripts/run_spso_experiments.py --workers 2 --phase test --output outputs/reproduction/spso/test",
+    "exit_code": 0,
+    "seconds": 31.3
+  },
+  {
+    "step": "spso_tuning",
+    "command": "python scripts/run_spso_experiments.py --workers 2 --phase tuning --output outputs/reproduction/spso/tuning",
+    "exit_code": 0,
+    "seconds": 5.1
+  },
+  {
+    "step": "spso_encoding",
+    "command": "python scripts/run_spso_experiments.py --workers 2 --config configs/spso_encoding.yaml --output outputs/reproduction/spso/encoding",
+    "exit_code": 0,
+    "seconds": 41.2
+  },
+  {
+    "step": "theory_claims",
+    "command": "python scripts/check_theory_claims.py --output outputs/reproduction/theory_check.json",
+    "exit_code": 0,
+    "seconds": 26.4
+  },
+  {
+    "step": "grid_ablation",
+    "command": "python scripts/run_scaling_ablation.py --config configs/exp_config.yaml --out outputs/reproduction/grid --phase ablation",
+    "exit_code": 0,
+    "seconds": 89.7
+  },
+  {
+    "step": "grid_benchmark",
+    "command": "python scripts/run_benchmarks.py --config configs/exp_config.yaml --runs 30 --resume --out outputs/reproduction/grid",
+    "exit_code": 0,
+    "seconds": 192.8
+  },
+  {
+    "step": "grid_scaling",
+    "command": "python scripts/run_scaling_ablation.py --config configs/exp_config.yaml --out outputs/reproduction/grid --phase scaling",
+    "exit_code": 0,
+    "seconds": 35.0
+  },
+  {
+    "step": "grid_profiling",
+    "command": "python scripts/run_scaling_ablation.py --config configs/exp_config.yaml --out outputs/reproduction/grid --phase profiling",
+    "exit_code": 0,
+    "seconds": 3.3
+  },
+  {
+    "step": "grid_figures",
+    "command": "python scripts/plot_results.py --out outputs/reproduction/grid",
+    "exit_code": 0,
+    "seconds": 2.3
+  },
+  {
+    "step": "grid_resume_saved",
+    "command": "python scripts/run_benchmarks.py --config configs/exp_config.yaml --runs 30 --resume --out outputs/reproduction/grid_saved_copy",
+    "exit_code": 0,
+    "seconds": 2.8
+  },
+  {
+    "step": "compare",
+    "command": "python scripts/compare_reproduction.py --grid output outputs/reproduction/grid --spso results/spso_3d/test outputs/reproduction/spso/test --spso results/spso_3d/tuning outputs/reproduction/spso/tuning --spso results/spso_3d/encoding outputs/reproduction/spso/encoding --output outputs/reproduction/comparison.json",
+    "exit_code": 1,
+    "seconds": 1.0
+  }
+]

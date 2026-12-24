@@ -1,0 +1,545 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usefonttheme{structurebold}
+\usefonttheme[onlymath]{serif}
+
+\definecolor{BKTemplate}{rgb}{0.11765, 0.30588, 0.47451}
+\usecolortheme[named=BKTemplate]{structure}
+\setbeamercolor{title}{fg=BKTemplate,bg=}
+\setbeamertemplate{caption}[numbered]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{cite}
+
+\graphicspath{{../images/}{images/}}
+
+\newcommand{\speaker}[1]{\framesubtitle{Trình bày: #1}}
+\newcommand{\tbd}[1]{{\color{gray}\small\textit{#1}}}
+
+% ---------------------------------------------------------
+% Title page metadata
+% ---------------------------------------------------------
+\title[CO5115 -- Chủ đề 4]{%
+  \textbf{TÌM ĐƯỜNG TRÊN LƯỚI:}\\
+  \textbf{HEURISTIC VÀ METAHEURISTIC}}
+\subtitle{So sánh A*, Theta*, ACO và mở rộng hoạch định quỹ đạo UAV 3D (SPSO)}
+
+\author[Nhóm A*]{%
+  \footnotesize GVHD: PGS.TS Lê Hồng Trang \\[2pt]
+  \scriptsize
+  Trần Minh Khoa (2670311) \quad|\quad Nguyễn Trung Nghĩa (2670334) \quad|\quad Đặng Đăng Khánh (2670305) \\
+  Trần Đăng Khoa (2670312) \quad|\quad Nguyễn Võ Thái Triều (2470577)}
+
+\institute[HCMUT]{%
+  \vspace*{0cm}
+  \scriptsize
+  Khoa Khoa học và Kỹ thuật Máy tính \\
+  Trường Đại học Bách khoa -- ĐHQG TP.HCM}
+
+\date[12/2026]{\vspace*{-0.5cm}\footnotesize Học kỳ 261 -- Tháng 12/2026}
+
+\AtBeginSection[]{
+  \begin{frame}
+    \frametitle{Nội dung trình bày}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+\begin{document}
+
+% Title page
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{FrontBackground.pdf}%
+}
+\begin{frame}[plain]
+  \vspace*{1.0cm}
+  \titlepage
+\end{frame}
+
+% Content background for remaining slides
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{Background.pdf}%
+}
+
+\begin{frame}
+  \frametitle{Nội dung trình bày}
+  \tableofcontents
+\end{frame}
+
+% =========================================================
+\section{Tổng quan \& Thuật toán A* (TV1)}
+% =========================================================
+
+\begin{frame}{Đặt vấn đề và kiến trúc chung}
+  \speaker{Trần Minh Khoa (TV1)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \textbf{Hai hướng tìm đường:}
+      \begin{itemize}
+        \item \textbf{Heuristic search} (\texttt{A*}, \texttt{Theta*}): tất định, dùng cấu trúc đồ thị, dễ chứng minh tính đúng/tối ưu.
+        \item \textbf{Metaheuristic} (\texttt{ACO}, \texttt{SPSO}): ngẫu nhiên theo quần thể, hợp với bài toán liên tục nhiều ràng buộc.
+      \end{itemize}
+      \vspace{0.4em}
+      \textbf{Câu hỏi chính:}
+      \begin{itemize}
+        \item Trên MovingAI 2D \cite{sturtevant2012}, hai nhóm chênh nhau ra sao?
+        \item Khi chuyển sang UAV 3D \cite{phung2021}, ưu thế có đổi chiều không?
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Framework thống nhất}
+        \small
+        \texttt{BaseEnvironment} \\
+        $\quad\hookrightarrow$ \texttt{GridMap2D}, \texttt{Terrain3DEnv} \\[0.4em]
+        \texttt{BasePlanner} \\
+        $\quad\hookrightarrow$ \texttt{A*}, \texttt{Theta*}, \texttt{ACO}, \texttt{Hybrid}, \texttt{SPSO} \\[0.4em]
+        \texttt{PlanResult} (tự đo chung): \\
+        \texttt{cost}, \texttt{runtime\_sec}, \texttt{peak\_memory\_mb}, \texttt{expanded\_nodes} / \texttt{function\_evals}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Mô hình bài toán và quy tắc không cắt góc}
+  \speaker{Trần Minh Khoa (TV1)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item \textbf{P1 (MovingAI 2D):} lưới $M \in \{0,1\}^{H\times W}$, đồ thị 8 hướng $G=(V,E,c)$, $|E| \le 4|V|$.
+        \item Ngang/dọc: chi phí $1$; chéo: $\sqrt{2}$ (chỉ đi khi 2 ô kề trực giao đều trống).
+        \item \textbf{P2 (\textit{any-angle}):} nối thẳng giữa tâm ô khi có LOS, $C^*_{\mathrm{P2}} \le C^*_{\mathrm{P1}}$.
+        \item \textbf{P3 (UAV 3D):} không gian liên tục trên DEM, 4 mục tiêu và ràng buộc góc bay.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \IfFileExists{../images/fig1_corner_cutting.png}{%
+        \includegraphics[width=\textwidth]{../images/fig1_corner_cutting.png}%
+      }{%
+        \IfFileExists{images/fig1_corner_cutting.png}{%
+          \includegraphics[width=\textwidth]{images/fig1_corner_cutting.png}%
+        }{\fbox{\parbox{0.9\textwidth}{\centering\small\tbd{Chưa upload \texttt{images/fig1\_corner\_cutting.png}}}}}%
+      }
+      \vspace{0.2em}
+      {\footnotesize Quy tắc cấm cắt góc (\texttt{allow\_corner\_cutting=False}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Độ khó tính toán: P và NP-hard}
+  \speaker{Trần Minh Khoa (TV1)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Lớp P (P1 và P2 trong 2D)}
+        \begin{itemize}
+          \item Trọng số dương, không thêm ràng buộc phụ.
+          \item Dijkstra / \texttt{A*} dùng heap nhị phân chạy $O(|E|\log|V|) = O(HW\log(HW))$.
+          \item P2 trên vật cản đa giác 2D cũng giải được trong thời gian đa thức bằng visibility graph.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{NP-hard (khi thêm ràng buộc)}
+        \begin{itemize}
+          \item RCSP (thêm 1 trọng lượng $w(P)\le B$): NP-complete (quy dẫn từ PARTITION) \cite{garey1979}.
+          \item Đường ngắn nhất 3D giữa vật cản đa diện: NP-hard \cite{canny1987}.
+          \item Tập Pareto 2 tiêu chí có thể cỡ mũ; thêm ràng buộc góc làm trạng thái \texttt{A*} phình to.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \centering
+  \small $\Rightarrow$ Trên lưới 2D tĩnh, \texttt{A*} khó bị đánh bại; lợi thế chỉ đổi chiều ở bài toán liên tục nhiều ràng buộc (P3).
+\end{frame}
+
+\begin{frame}{Thuật toán A*, heuristic Octile và độ phức tạp}
+  \speaker{Trần Minh Khoa (TV1)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{itemize}
+        \item \textbf{Heuristic Octile} (tính trong $O(1)$):
+          \[h(u) = \Delta_{\max} + (\sqrt{2}-1)\Delta_{\min}.\]
+        \item Là khoảng cách đúng trên lưới 8 hướng không vật cản $\Rightarrow$ vừa \textbf{admissible} ($h \le h^*$) vừa \textbf{consistent} ($h(u) \le c(u,v) + h(v)$).
+        \item \textbf{Hệ quả:} khi lấy đỉnh khỏi \texttt{OPEN} thì $g(u)=g^*(u)$, mỗi đỉnh mở rộng $\le 1$ lần, đảm bảo tối ưu trên P1 \cite{hart1968astar}.
+        \item Chỉ admissible mà không consistent thì có thể mở lại mũ số lần \cite{martelli1977}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Độ phức tạp trong \texttt{astar.py}}
+        \small
+        \begin{tabular}{ll}
+          \toprule
+          Thao tác & Cấu trúc / Chi phí \\
+          \midrule
+          \texttt{POP-MIN} & \texttt{heapq}, $O(\log|A|)$ \\
+          \texttt{CLOSED} & \texttt{set}, $O(1)$ kỳ vọng \\
+          8 láng giềng & \texttt{numpy}, $O(1)$ \\
+          \texttt{PUSH} (lazy) & \texttt{dict}+\texttt{heapq} \\
+          \midrule
+          Thời gian & $O(|E|\log|V|)$ \\
+          Bộ nhớ & $O(|V|)$ \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kiểm chứng lý thuyết A* trên 8 bản đồ MovingAI $512\times 512$}
+  \speaker{Trần Minh Khoa (TV1)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      Kết quả từ \texttt{verify\_tv1\_theory.py}:
+      \begin{itemize}
+        \item \textbf{31.4 triệu} cung kiểm tra nhất quán: sai lệch lớn nhất $1.1\times 10^{-13}$ (chỉ do số thực).
+        \item \textbf{50/50} kịch bản khớp độ dài \texttt{.scen} trên cả 8 bản đồ (dung sai tương đối $5\times 10^{-6}\cdot c_{\mathrm{ref}}$).
+        \item \textbf{0} đỉnh mở rộng trùng; dãy $f$ luôn không giảm.
+        \item Giảm số đỉnh mở rộng so với Dijkstra: \textbf{2.2--6.0 lần} (riêng \texttt{random512-40-0}: $1.07$ lần).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \IfFileExists{../images/fig2_astar_vs_dijkstra.png}{%
+        \includegraphics[width=\textwidth]{../images/fig2_astar_vs_dijkstra.png}%
+      }{%
+        \IfFileExists{images/fig2_astar_vs_dijkstra.png}{%
+          \includegraphics[width=\textwidth]{images/fig2_astar_vs_dijkstra.png}%
+        }{\fbox{\parbox{0.9\textwidth}{\centering\small\tbd{Chưa upload \texttt{images/fig2\_astar\_vs\_dijkstra.png}}}}}%
+      }
+      \vspace{0.2em}
+      {\footnotesize So sánh vùng \texttt{CLOSED} của Dijkstra và \texttt{A*} (giảm 6.59 lần).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Thuật toán Theta* (TV2)}
+% =========================================================
+
+\begin{frame}{Line-of-Sight bằng Bresenham}
+  \speaker{Nguyễn Trung Nghĩa (TV2)}
+  \begin{itemize}
+    \item \texttt{Theta*} cho phép đường đi bẻ góc tự do bằng cách kiểm tra tầm nhìn thẳng (\textit{line-of-sight}) theo Bresenham \cite{bresenham1965}.
+    \item Hàm \texttt{has\_line\_of\_sight(grid, u, v)} thoát sớm khi gặp tường và chặn bước chéo lọt khe hai góc tường khi tắt cắt góc; bộ nhớ phụ $O(1)$.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{block}{Kiểm tra chính xác bằng số hữu tỉ (\texttt{fractions.Fraction})}
+    Trên \textbf{554,132} cặp điểm (100 lưới ngẫu nhiên $10\times 10$, mật độ tường $0.25$):
+    \begin{itemize}
+      \item \textbf{0 cặp} cắt vào phần trong ô tường $\Rightarrow$ LOS có tính bảo thủ an toàn.
+      \item \textbf{64,750 cặp (11.7\%)} bị từ chối bảo thủ do chạm góc hoặc khe tường chéo.
+      \item \textbf{15,752 cặp (2.8\%)} bất đối xứng ($\mathrm{LOS}(a,b) \neq \mathrm{LOS}(b,a)$).
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Basic Theta*: Path 1, Path 2 và heuristic Euclid}
+  \speaker{Nguyễn Trung Nghĩa (TV2)}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{block}{Phép nới lỏng \texttt{\_update\_vertex} \cite{nash2007theta,daniel2010theta}}
+        \footnotesize
+        \begin{verbatim}
+p = parent[u]
+if p != None and has_line_of_sight(p, v):
+    # Path 2: noi tat toi cha cua u
+    g_new = g[p] + dist_euclid(p, v)
+    cand  = p
+else:
+    # Path 1: nhu A* chuan
+    g_new = g[u] + step_cost
+    cand  = u
+        \end{verbatim}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Kế thừa trực tiếp \texttt{AStarPlanner}, chỉ ghi đè \texttt{\_heuristic} và \texttt{\_update\_vertex}.
+        \item \textbf{Phải dùng Euclid}, không dùng Octile (ví dụ lệch $(1,2)$: Octile $\approx 2.414 > \sqrt{5} \approx 2.236$, mất tính admissible).
+        \item Độ phức tạp xấu nhất:
+          \[O\bigl(L_{\max}|E| + |E|\log|V|\bigr)\]
+          với $L_{\max} \le \max(H,W)$, bộ nhớ $O(|V|)$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phản ví dụ hình học: Theta* không tối ưu tuyệt đối}
+  \speaker{Nguyễn Trung Nghĩa (TV2)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=0.78\textwidth]{counterexample.png}
+      \vspace{0.2em}
+      {\footnotesize Lưới $5\times 5$, $S=(0,1)$, $G=(4,2)$.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Đường \texttt{Theta*}} (đỏ): $S\to(2,1)\to(3,2)\to G$, dài $3+\sqrt{2} \approx \mathbf{4.4142}$.
+        \item \textbf{Đường thẳng $S\to G$} (xanh): dài $\sqrt{17} \approx \mathbf{4.1231}$ (không cắt tường).
+        \item \textbf{Độ lệch:} $\mathbf{+7.06\%}$.
+        \item \textbf{Lý do bỏ lỡ:} cả 3 láng giềng hợp lệ của $G$ là $(3,2),(3,3),(4,3)$ đều không thấy $S$ (bị tường $(1,2)$ chặn khi kiểm tra LOS) nên đều lấy cha là $(2,1)$. Phép thử $\mathrm{LOS}(S,G)$ không bao giờ được gọi.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Thuật toán ACO \& Hybrid A*-ACO (TV3)}
+% =========================================================
+
+\begin{frame}{Thuật toán đàn kiến ACO và bản lai Hybrid A*-ACO}
+  \speaker{Đặng Đăng Khánh (TV3)}
+  \begin{itemize}
+    \item \textbf{Biểu diễn (\texttt{aco.py}):} lưu pheromone $\tau(v)$ và heuristic $\eta(v) = 1/(h_{\mathrm{octile}}(v,g)+1)$ trên từng ô tự do (ô tường $= 0$); độ hấp dẫn $w(v) = \tau(v)^\alpha (\eta(v)/c(u,v))^\beta$.
+    \item \textbf{Chuyển trạng thái (ACS) \& ngõ cụt:} xác suất $q_0$ chọn $\arg\max w(v)$, xác suất $1-q_0$ quay Roulette; dùng \texttt{visited} (gồm cả \texttt{start}) và quay lui bằng \texttt{stack}.
+    \item \textbf{Cập nhật MMAS:} bay hơi $(1-\rho)$, bồi mùi $1/C$ lên nghiệm tốt nhất toàn cục (hoặc thế hệ), kẹp ô tự do trong $[\tau_{\min}, \tau_{\max}]$.
+    \item \textbf{Bản lai \texttt{HybridAStarACOPlanner}:} ghi đè $\eta$ bằng \textbf{Dijkstra ngược từ đích} ($D^*(v,g)$ có xét tường). Trên \textit{Room}, tỷ lệ thành công tăng \textbf{44.67\% $\to$ 55.33\%} (đổi lại runtime 214 $\to$ 512 ms).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Độ phức tạp, hội tụ và định lý No Free Lunch}
+  \speaker{Đặng Đăng Khánh (TV3)}
+  \begin{itemize}
+    \item \textbf{Độ phức tạp:} 1 thế hệ tốn $O(m \cdot S \cdot d + |V|)$ (dựng đường $m$ kiến $\times$ $S$ bước $\times$ $d\le 8$ ô kề + cập nhật mùi toàn lưới); chạy $T$ thế hệ tốn $O\bigl(T(mSd+|V|)\bigr)$, bộ nhớ $O(|V|)$.
+    \item \textbf{Hội tụ (St\"utzle \& Dorigo, 2002) \cite{stutzle2002}:} nhờ $\tau_{\min} > 0$, xác suất dựng được $s^*$ luôn $\ge \hat{p} > 0$, nên $\lim_{t\to\infty} P^*(t) = 1$; tuy nhiên không có cận thời gian đa thức nên vẫn dễ thiếu bước khi ngân sách hữu hạn.
+    \item \textbf{No Free Lunch (1997) \cite{wolpert1997nfl}:} trung bình trên mọi hàm mục tiêu, không thuật toán nào thắng tuyệt đối. Do đó \texttt{A*}/\texttt{Theta*} thắng trên lưới 2D tĩnh, còn metaheuristic (\texttt{SPSO}) phù hợp hơn ở UAV 3D liên tục nhiều ràng buộc.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\section{Thực nghiệm MovingAI 2D (TV4)}
+% =========================================================
+
+\begin{frame}{Thiết lập thực nghiệm và quy chuẩn thống kê}
+  \speaker{Trần Đăng Khoa (TV4)}
+  \begin{itemize}
+    \item \textbf{Dữ liệu:} 2 họ MovingAI (\textit{Room} và \textit{Random}), cắt vùng tối đa $128\times 128$ quanh start--goal (lề 4 ô), độ dài tham chiếu $\le 100$.
+    \item \textbf{Tách tập:} 4 instance \textit{tuning} (chỉ số chẵn) và 20 instance \textit{test} (chỉ số lẻ).
+    \item \textbf{Cấu hình \texttt{ACO}/\texttt{Hybrid}} (chốt từ 27 tổ hợp tuning): $\alpha=1$, $\beta=4$, $\rho=0.3$, 4 kiến $\times$ 6 vòng (24 lượt đánh giá), tối đa 128 bước, $q_0=0.2$.
+    \item \textbf{Lặp \& kiểm định:} \texttt{A*}/\texttt{Theta*} chạy 1 lần; \texttt{ACO}/\texttt{Hybrid} chạy \textbf{30 seed} ($42\text{--}71$) mỗi instance (tổng \textbf{1,240} bản ghi test). Kiểm định Wilcoxon hai phía + hiệu chỉnh Holm trên 24 phép so sánh.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả chính trên tập test MovingAI}
+  \speaker{Trần Đăng Khoa (TV4)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Họ & Thuật toán & Success (\%) & Median Cost $[Q_1,Q_3]$ & Gap (\%) & Runtime (ms) & Nodes / Eval \\
+    \midrule
+    Room & \texttt{A*} & 100.00 & 51.11 $[27.35, 74.88]$ & 0.00 & 6.77 & 316.5 \\
+    Room & \texttt{Theta*} & 100.00 & 47.75 $[26.54, 71.74]$ & $-4.13$ & 25.77 & 329.5 \\
+    Room & \texttt{ACO} & 44.67 & 36.36 $[16.06, 75.51]$ & 46.46 & 214.40 & 24 \\
+    Room & \texttt{Hybrid} & 55.33 & 41.07 $[16.83, 81.32]$ & 53.26 & 512.27 & 24 \\
+    \midrule
+    Random & \texttt{A*} & 100.00 & 50.71 $[27.11, 75.27]$ & 0.00 & 4.66 & 124.0 \\
+    Random & \texttt{Theta*} & 100.00 & 49.48 $[25.69, 72.77]$ & $-3.14$ & 11.53 & 185.5 \\
+    Random & \texttt{ACO} & 52.00 & 40.24 $[15.00, 66.91]$ & 56.34 & 263.43 & 24 \\
+    Random & \texttt{Hybrid} & 52.33 & 38.24 $[15.00, 68.38]$ & 48.02 & 536.08 & 24 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.5em}
+  \begin{itemize}
+    \small
+    \item \texttt{Theta*} có gap âm trên cả 2 họ bản đồ và mượt hơn rõ rệt (3.43 vs 9.03 rad ở Room).
+    \item Trên Room, \texttt{Hybrid} tăng tỷ lệ thành công từ $44.67\%$ lên $55.33\%$ nhưng tốn thêm thời gian tạo trường khoảng cách.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Trực quan đường đi trên Room và Random}
+  \speaker{Trần Đăng Khoa (TV4)}
+  \centering
+  \includegraphics[width=0.44\textwidth]{room_paths.png}\hspace{0.04\textwidth}%
+  \includegraphics[width=0.44\textwidth]{random_paths.png}
+  \vspace{0.3em}
+  {\footnotesize Minh họa đường đi của các thuật toán trên họ \textit{Room} (trái) và \textit{Random} (phải).}
+\end{frame}
+
+\begin{frame}{Kiểm định Wilcoxon--Holm và hội tụ}
+  \speaker{Trần Đăng Khoa (TV4)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      \textbf{Wilcoxon--Holm (24 phép so sánh, mức $0.05$):}
+      \begin{itemize}
+        \item \textbf{Cost:} 0/12 cặp có $p_{\mathrm{Holm}} < 0.05$ (số cặp instance đủ mẫu chung của \texttt{ACO}/\texttt{Hybrid} nhỏ, $n=6\text{--}7$).
+        \item \textbf{Runtime:} \textbf{10/12 cặp} có $p_{\mathrm{Holm}} < 0.05$ (\texttt{A*} nhanh hơn rõ rệt so với \texttt{Theta*}, \texttt{ACO}, \texttt{Hybrid}).
+        \item Lưu ý: cost chỉ tính trên lần thành công, runtime tính cả lần không tìm được đường.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{convergence.png}
+      \vspace{0.2em}
+      {\footnotesize Median best-so-far cost theo vòng lặp.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Scaling $\log\text{--}\log$, profiling và ablation}
+  \speaker{Trần Đăng Khoa (TV4)}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{scaling_loglog.png}
+      {\footnotesize Hệ số góc: \texttt{A*} $1.097$, \texttt{Theta*} $1.065$, \texttt{ACO} $0.243$, \texttt{Hybrid} $0.276$.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \small
+      \textbf{Nút cổ chai (\texttt{cProfile}, map $64\times 64$):}
+      \begin{itemize}
+        \item \texttt{A*}: \texttt{get\_neighbors} (32.43 ms)
+        \item \texttt{Theta*}: \texttt{has\_line\_of\_sight} (67.48 ms)
+        \item \texttt{ACO}: \texttt{\_select\_next\_node} (161.69 ms)
+        \item \texttt{Hybrid}: \texttt{\_select\_next\_node} (177.04 ms)
+      \end{itemize}
+      \vspace{0.3em}
+      \textbf{Ablation (tuning, 27 cấu hình):}
+      Mọi cấu hình đạt 50.0\% success; chốt $(\alpha,\beta,\rho)=(1,4,0.3)$ theo tiêu chí success $\to$ median cost $\to$ runtime.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Mở rộng UAV 3D (SPSO) \& Tổng kết (TV5)}
+% =========================================================
+
+\begin{frame}{Mô hình UAV 3D trên DEM và tọa độ cầu}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{itemize}
+    \item Dựa trên ý tưởng SPSO \cite{phung2021}; tự cài bằng Python trên \texttt{Terrain3DEnv} (DEM nội suy song tuyến tính) và \texttt{SPSOUAV3DPlanner}.
+    \item Mỗi hạt gồm $N$ đoạn bay mã hóa bằng $3N$ biến cầu $(\rho_i, \psi_i, \phi_i)$:
+      \[p_i = p_{i-1} + \rho_i(\cos\psi_i\cos\phi_i,\;\cos\psi_i\sin\phi_i,\;\sin\psi_i).\]
+    \item \textbf{Ràng buộc cứng} (kiểm tra trên mọi đoạn, kể cả đoạn cuối tới đích): biên XY, độ cao $[h_{\min}, h_{\max}]$ (xét cực trị trong từng ô DEM), vùng cấm trụ nới rộng $C_k = R_k + D$, góc leo/rẽ $\le 45^\circ$.
+    \item \textbf{Ưu thế của tọa độ cầu:} góc leo $\psi_i$ và hướng bay $\phi_i$ là biến tìm kiếm nên được chặn trực tiếp; mọi đoạn trung gian luôn tiến về phía đích.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Hàm mục tiêu 4 thành phần và xử lý hạt chưa hợp lệ}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{itemize}
+    \item Hàm mục tiêu:
+      \[F(P) = 5 F_1 + 100 F_2 + 10 F_3 + F_4\]
+      gồm độ dài ($F_1$), rủi ro vùng cấm ($F_2$), lệch độ cao an toàn ($F_3$) và độ trơn góc rẽ/leo ($F_4$, radian). Vi phạm cứng $\Rightarrow F = \infty$.
+    \item \textbf{So sánh 2 mức $(v, F)$:} ưu tiên mức vi phạm chuẩn hóa $v$ trước để đàn chưa hợp lệ vẫn có hướng cải thiện về miền khả thi ($v=0$).
+    \item \textbf{Độ phức tạp:} $O\bigl(M(I+1)[L\log(H+W)+NK+N] + IMN\bigr)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả 270 lượt test SPSO-3D và ablation}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      DEM $80\times 80$ (8 đồi Gaussian, 2 trụ vô hạn); 3 terrain test (101--103) $\times$ 30 seed $\times$ 3 cấu hình; ngân sách $1{,}220$ đánh giá/lần.
+      \vspace{0.3em}
+      \begin{tabular}{llrrr}
+        \toprule
+        Terrain & Variant & Success & Median $F$ & IQR $F$ \\
+        \midrule
+        101 & baseline & 30/30 & 509.51 & 21.68 \\
+        101 & uniform\_init & 30/30 & 504.18 & 158.66 \\
+        101 & low\_inertia & 30/30 & 517.68 & 31.57 \\
+        102 & baseline & 30/30 & 581.88 & 17.80 \\
+        102 & uniform\_init & 30/30 & 580.25 & 33.30 \\
+        102 & low\_inertia & 30/30 & 596.06 & 35.53 \\
+        103 & baseline & 30/30 & 531.20 & 23.89 \\
+        103 & uniform\_init & 30/30 & 544.59 & 73.36 \\
+        103 & low\_inertia & 30/30 & 541.15 & 29.66 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.3em}
+      \par Wilcoxon--Holm: 3/6 cặp $p_H < 0.05$; khởi tạo đều làm IQR tăng mạnh trên terrain 101 và 103.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{spso_convergence.png}
+      {\footnotesize Median và IQR nghiệm tốt nhất theo vòng lặp.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Trực quan quỹ đạo UAV 3D}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \centering
+  \includegraphics[width=0.52\textwidth]{spso_top_views.png}\hfill
+  \includegraphics[width=0.44\textwidth]{spso_path_101.png}
+  \vspace{0.2em}
+  {\footnotesize Hình chiếu XY trên 3 terrain test (trái) và quỹ đạo 3D đại diện trên terrain 101 (phải).}
+\end{frame}
+
+\begin{frame}{Tọa độ cầu so với tọa độ Đề-các và DEM thật}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \small
+      \textbf{Cùng ngân sách, 3 terrain $\times$ 30 seed:}
+      \vspace{0.2em}
+
+      \footnotesize
+      \begin{tabular}{lrr}
+        \toprule
+        Khởi tạo & Cầu khả thi & Đề-các khả thi \\
+        \midrule
+        Hỗn hợp & 90/90 & 90/90 \\
+        Đều & \textbf{90/90} & \textbf{0/90} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.3em}
+      \small
+      \begin{itemize}
+        \item Khởi tạo hỗn hợp: tọa độ cầu có $F$ thấp hơn trên cả 3 terrain ($p_H < 0.02$).
+        \item \textbf{Kịch bản 3 của bài báo}, DEM đảo Christmas: \texttt{SPSO} 30/30, PSO Đề-các 0/30 (100 hạt).
+        \item \textbf{Vì sao không dùng \texttt{A*} 3D:} trạng thái $(x,y,z,\phi,\psi)$ lên tới $7.4\times 10^9$ ở kịch bản này.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{spso_paper_path.png}
+      {\footnotesize Đường \texttt{SPSO} 100 hạt trên DEM thật.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận, hạn chế và tái lập}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{itemize}
+    \item \textbf{Kết luận:} trên MovingAI 2D, \texttt{A*} và \texttt{Theta*} đạt 100\% và nhanh hơn hẳn \texttt{ACO}/\texttt{Hybrid}; trên UAV 3D nhiều ràng buộc phi tuyến, \texttt{SPSO} xử lý trực tiếp miền liên tục và đạt 270/270 nghiệm hợp lệ.
+    \item \textbf{Hạn chế:} benchmark 2D cắt về $128\times 128$ (ngân sách ACO nhỏ); LOS Bresenham bất đối xứng 2.8\%; 26/27 cấu hình ACO hòa nhau khi tuning; UAV mới thử 3 DEM nhân tạo và 1 kịch bản DEM thật, chưa có baseline \texttt{A*} 3D cùng hàm mục tiêu.
+    \item \textbf{Tái lập:} chạy lại toàn dự án từ bản clone sạch bằng một lệnh. Benchmark 2D trùng \textbf{1,240/1,240} lượt, \texttt{SPSO} trùng \textbf{267/270} lượt; \textbf{59/59} test pass.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}[allowframebreaks]{Tài liệu tham khảo}
+  \footnotesize
+  \bibliographystyle{ieeetr}
+  \bibliography{cite}
+\end{frame}
+
+\setbeamertemplate{footline}{}
+\begin{frame}
+  \centering
+  \vspace{1cm}
+  \textbf{\Huge THE END!} \\
+  \vspace{0.5cm}
+  {\large Nhóm A* -- CO5115 Giải Thuật Nâng Cao (HK261)} \\
+  \vspace{0.3cm}
+  \small Repository: \url{https://github.com/khoatran-csai/heuristic-metaheuristic-pathfinding}
+\end{frame}
+
+\end{document}

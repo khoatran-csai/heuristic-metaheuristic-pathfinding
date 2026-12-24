@@ -9,8 +9,9 @@
 - Đối chiếu `MyCost.m`, `SphericalToCart.m`, `SPSO_MAIN.m` tại
   https://github.com/duongpm/SPSO/tree/30bcef24b4cf62d06f50afb0d67368588dd148b4.
 - Python được tự hiện thực trên giao diện chung của repo. Không chép mã MATLAB.
-  Đây là tái hiện ý tưởng với các điều chỉnh công khai bên dưới, chưa phải tái lập
-  số liệu hay tám bản đồ Christmas Island của paper.
+  Thí nghiệm chính dùng địa hình nhân tạo với các điều chỉnh bên dưới. Scenario 3 của
+  paper được dựng lại trên DEM Christmas Island thật (`configs/spso_paper.yaml`); bảy
+  kịch bản còn lại không có cấu hình công khai nên không tái hiện.
 
 ## Trạng thái và miền tìm kiếm
 
@@ -68,11 +69,10 @@ vị trí cầu được kẹp vào miền. Cập nhật đồng bộ theo gbest
 `function_evals = particles * (iterations + 1)` gồm cả khởi tạo;
 history gồm khởi tạo và từng vòng, có thể bắt đầu bằng vô hạn.
 
-## Khác biệt cần công khai khi báo cáo
+## Khác biệt so với bài báo và mã MATLAB
 
 Paper v1 dùng công thức góc cực tại (26)–(28), trong khi MATLAB dùng góc nâng
 và hoán đổi sin/cos của hướng XY. Ở đây dùng quy ước góc nâng/+X ở trên.
-Chỉ số phương trình trong TODO cũ không chính xác; đối chiếu theo tên đại lượng.
 MATLAB biểu diễn độ cao tương đối và kẹp waypoint, còn repo dùng z tuyệt đối.
 Ở đây kiểm tra cả đoạn bay với DEM nội suy và vùng trụ, dùng ràng buộc góc cứng,
 F4 radian và xử lý bất khả thi hữu hạn. Không mô phỏng động lực học, thời gian,
@@ -83,7 +83,14 @@ trong ô cho phép kiểm tra clearance trên toàn đoạn, thay cho chỉ lấ
 Kiểm tra trụ dùng khoảng cách đoạn–tâm giải tích và cắt đoạn theo trần trụ.
 Đảm bảo này chỉ áp dụng cho mô hình DEM nội suy, trong sai số số thực.
 
-## Thực nghiệm độc lập và phần chờ nhóm
+## Tùy chọn không gian tìm kiếm
+
+- `encoding: spherical` (mặc định) hoặc `cartesian`: PSO thường với biến là tọa độ waypoint,
+  dùng làm baseline. Quy tắc cập nhật, hàm mục tiêu và ngân sách giống hệt nhau.
+- `altitude_frame: absolute` (mặc định) hoặc `terrain`: biến thứ ba là độ cao trên mặt đất như
+  mã MATLAB. Đường trả về và mọi kiểm tra luôn dùng z tuyệt đối.
+
+## Thực nghiệm
 
 Dùng terrain seed cố định, tách tuning/test; optimizer seed riêng để tránh đổi
 bài toán khi đổi seed thuật toán. Chạy ít nhất 30 lần/instance test, ghi cả thất
@@ -92,5 +99,4 @@ Lưu path, thành phần chi phí, history, thời gian, bộ nhớ Python do tr
 phiên bản thư viện, phần cứng, config và Git revision. Không so sánh F 3D với
 chiều dài A* 2D hay gọi chênh lệch đó là optimality gap.
 
-Mục 6.2 có thể hoàn thiện độc lập. Kết luận chung, đóng góp được nhóm xác nhận,
-kiểm định toàn repo sau merge và video ghép vẫn chờ các thành viên khác.
+Kiểm định tái lập toàn repo sau merge: `results/reproduction/README.md`.

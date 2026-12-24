@@ -43,7 +43,10 @@ def main():
         signed_instances = instances if "input_hashes" in stored else [
             {k:v for k,v in item.items() if k != "grid_sha256"} for item in instances]
         expected = hashlib.sha256(json.dumps(dict(config=stored["config"], instances=signed_instances, names=names), sort_keys=True).encode()).hexdigest()
-        if stored["signature"] != expected:
+        # The signature covers absolute paths, so on another machine rely on grid hashes.
+        same_inputs = (stored.get("input_hashes") == {x["instance_id"]:x["grid_sha256"] for x in instances}
+                       and stored.get("planners", names) == names)
+        if stored["signature"] != expected and not same_inputs:
             raise ValueError("Resume configuration/data mismatch; choose a fresh output directory.")
         previous = pd.read_csv(target)
         done = set(zip(previous.instance_id, previous.algorithm, previous.run_id))
@@ -52,7 +55,7 @@ def main():
         done = set()
         if target.exists():
             raise FileExistsError(f"{target} exists; use --resume or a fresh --out.")
-    manifest.write_text(json.dumps(dict(signature=signature, config=config, input_hashes={x["instance_id"]:x["grid_sha256"] for x in instances}),indent=2),encoding="utf-8")
+    manifest.write_text(json.dumps(dict(signature=signature, config=config, planners=names, input_hashes={x["instance_id"]:x["grid_sha256"] for x in instances}),indent=2),encoding="utf-8")
     if not (out/"environment_info.json").exists():
         metadata(config,out,names,notes)
     runner = Runner(config["timeout_sec"], config.get("worker_startup_timeout_sec",60))

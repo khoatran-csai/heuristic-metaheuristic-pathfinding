@@ -1,0 +1,59 @@
+[
+  {
+    "terrain_seed": 101,
+    "baseline": "baseline",
+    "variant": "cartesian_pso",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.00020912662148475647,
+    "median_F_baseline_minus_variant": -15.811259731301647,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.00041825324296951294
+  },
+  {
+    "terrain_seed": 101,
+    "baseline": "uniform_init",
+    "variant": "cartesian_uniform",
+    "paired_successes": 0,
+    "wilcoxon_two_sided_p": null,
+    "median_F_baseline_minus_variant": null,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately."
+  },
+  {
+    "terrain_seed": 102,
+    "baseline": "baseline",
+    "variant": "cartesian_pso",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.017453668639063835,
+    "median_F_baseline_minus_variant": -15.630570182830525,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.017453668639063835
+  },
+  {
+    "terrain_seed": 102,
+    "baseline": "uniform_init",
+    "variant": "cartesian_uniform",
+    "paired_successes": 0,
+    "wilcoxon_two_sided_p": null,
+    "median_F_baseline_minus_variant": null,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately."
+  },
+  {
+    "terrain_seed": 103,
+    "baseline": "baseline",
+    "variant": "cartesian_pso",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 3.049522638320923e-05,
+    "median_F_baseline_minus_variant": -21.8808424493007,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 9.148567914962769e-05
+  },
+  {
+    "terrain_seed": 103,
+    "baseline": "uniform_init",
+    "variant": "cartesian_uniform",
+    "paired_successes": 0,
+    "wilcoxon_two_sided_p": null,
+    "median_F_baseline_minus_variant": null,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately."
+  }
+]

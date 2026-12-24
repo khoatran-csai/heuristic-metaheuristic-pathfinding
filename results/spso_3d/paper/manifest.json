@@ -1,0 +1,236 @@
+{
+  "phase": "test",
+  "config": {
+    "terrain": {
+      "h_min": 100.0,
+      "h_max": 200.0,
+      "uav_diameter": 1.0,
+      "danger_distance": 10.0
+    },
+    "scenarios": {
+      "christmas_s3": {
+        "dem": "data/dem_3d/christmas_island.npy",
+        "start": [
+          199,
+          99,
+          150
+        ],
+        "goal": [
+          799,
+          799,
+          150
+        ],
+        "threats": [
+          [
+            399,
+            499,
+            80
+          ],
+          [
+            599,
+            199,
+            70
+          ],
+          [
+            499,
+            349,
+            80
+          ],
+          [
+            349,
+            199,
+            70
+          ],
+          [
+            699,
+            549,
+            70
+          ],
+          [
+            649,
+            749,
+            80
+          ]
+        ]
+      }
+    },
+    "test_terrain_seeds": [
+      "christmas_s3"
+    ],
+    "test_optimizer_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "planner": {
+      "n_particles": 100,
+      "n_iterations": 200,
+      "n_waypoints": 10,
+      "w": 1.0,
+      "w_damp": 0.98,
+      "c1": 1.5,
+      "c2": 1.5,
+      "velocity_fraction": 0.5,
+      "phi_max_deg": 45.0,
+      "psi_max_deg": 45.0,
+      "climb_change_max_deg": 45.0,
+      "initialization": "uniform",
+      "altitude_frame": "terrain",
+      "weights": {
+        "length": 5.0,
+        "threat": 1.0,
+        "altitude": 10.0,
+        "smoothness": 1.0
+      }
+    },
+    "variants": {
+      "baseline": {},
+      "cartesian_pso": {
+        "encoding": "cartesian"
+      },
+      "paper_swarm": {
+        "n_particles": 500
+      }
+    }
+  },
+  "config_sha256": "ebd72e36c699d0d1629e4c81260f2ee3ae5fa42b3f7f47b8fdc521f980129a22",
+  "environment": {
+    "python": "3.11.18 (main, Oct 26 2026, 11:32:31) [Clang 21.1.8 ]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "cpu": "Apple M1 Pro",
+    "logical_cpus": 8,
+    "git_revision": "16df6dc8b55c948348586456cde08a8f586f199a",
+    "git_dirty": true,
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.5",
+      "pytest": "9.2.0"
+    },
+    "timing": "BasePlanner.plan wall time including tracemalloc overhead",
+    "memory": "tracemalloc Python peak MiB; not process peak RSS",
+    "source_sha256": {
+      "src/core/base_planner.py": "1e35db23206d7ddc4dc685bcfd971a010693eaba26cb2b648ab9860ec46ca0dd",
+      "src/env/terrain_3d.py": "9196521da0e913ad7f70b6e8a9b8411afc654cfdda40321204b67d8a9961a8b3",
+      "src/planners/spso_uav3d.py": "d272873514e3c4d91e74c3f2e9bba085737cfeeee7a777ca86605e860263b356"
+    },
+    "workers": 6,
+    "execution": "6 worker processes; runtimes include CPU contention"
+  },
+  "optimizer_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "terrain_seeds": [
+    "christmas_s3"
+  ],
+  "instances": {
+    "christmas_s3": {
+      "start": [
+        199.0,
+        99.0,
+        366.9261169433594
+      ],
+      "goal": [
+        799.0,
+        799.0,
+        316.52745056152344
+      ],
+      "dem_sha256": "250447483ff1b24afbc1b6f501e3c1c25288caab8db9ee6e409e1aebdc8a556d",
+      "threats": [
+        {
+          "center_x": 399.0,
+          "center_y": 499.0,
+          "radius": 80.0,
+          "height": null
+        },
+        {
+          "center_x": 599.0,
+          "center_y": 199.0,
+          "radius": 70.0,
+          "height": null
+        },
+        {
+          "center_x": 499.0,
+          "center_y": 349.0,
+          "radius": 80.0,
+          "height": null
+        },
+        {
+          "center_x": 349.0,
+          "center_y": 199.0,
+          "radius": 70.0,
+          "height": null
+        },
+        {
+          "center_x": 699.0,
+          "center_y": 549.0,
+          "radius": 70.0,
+          "height": null
+        },
+        {
+          "center_x": 649.0,
+          "center_y": 749.0,
+          "radius": 80.0,
+          "height": null
+        }
+      ]
+    }
+  }
+}

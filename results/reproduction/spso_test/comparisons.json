@@ -1,0 +1,62 @@
+[
+  {
+    "terrain_seed": 101,
+    "baseline": "baseline",
+    "variant": "uniform_init",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.08406547829508781,
+    "median_F_baseline_minus_variant": -9.657713114827658,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.25219643488526344
+  },
+  {
+    "terrain_seed": 101,
+    "baseline": "baseline",
+    "variant": "low_inertia",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.0023674946278333664,
+    "median_F_baseline_minus_variant": -15.893484865238975,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.014204967767000198
+  },
+  {
+    "terrain_seed": 102,
+    "baseline": "baseline",
+    "variant": "uniform_init",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.3284698575735092,
+    "median_F_baseline_minus_variant": 7.814155070689594,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.3284698575735092
+  },
+  {
+    "terrain_seed": 102,
+    "baseline": "baseline",
+    "variant": "low_inertia",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.00466480478644371,
+    "median_F_baseline_minus_variant": -10.863519486220127,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.02332402393221855
+  },
+  {
+    "terrain_seed": 103,
+    "baseline": "baseline",
+    "variant": "uniform_init",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.012047622352838516,
+    "median_F_baseline_minus_variant": -18.98193657048006,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.048190489411354065
+  },
+  {
+    "terrain_seed": 103,
+    "baseline": "baseline",
+    "variant": "low_inertia",
+    "paired_successes": 30,
+    "wilcoxon_two_sided_p": 0.15188691951334476,
+    "median_F_baseline_minus_variant": -6.360782605543363,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately.",
+    "holm_p": 0.30377383902668953
+  }
+]

@@ -79,12 +79,12 @@ def test_stationary_and_westward_queries():
 
 def test_reported_budget_counts_every_candidate_evaluation(monkeypatch):
     planner = SPSOUAV3DPlanner(flat(), config=dict(n_particles=4, n_iterations=2, n_waypoints=3))
-    evaluate = planner.evaluate_path
+    evaluate = planner.evaluate_swarm
     calls = []
-    def counted(path):
-        calls.append(path)
-        return evaluate(path)
-    monkeypatch.setattr(planner, 'evaluate_path', counted)
+    def counted(paths):
+        calls.extend(paths)
+        return evaluate(paths)
+    monkeypatch.setattr(planner, 'evaluate_swarm', counted)
     result = planner.plan((1, 1, 20), (30, 30, 20), seed=1)
     assert result.function_evals == len(calls) == 12
 
@@ -93,5 +93,50 @@ def test_reported_budget_counts_every_candidate_evaluation(monkeypatch):
                                    {'psi_max_deg': 90}, {'weights': {'length': 0}},
                                    {'w': math.nan}])
 def test_invalid_planner_config(config):
+    with pytest.raises(ValueError):
+        SPSOUAV3DPlanner(flat(), config=config)
+
+
+def test_swarm_evaluation_matches_single_path_evaluation():
+    rng = np.random.default_rng(5)
+    env = Terrain3DEnv(rng.uniform(0, 8, (41, 41)), h_min=2, h_max=60, resolution=1.5,
+                       threats=[ThreatZone(20, 20, 4), ThreatZone(40, 30, 5, height=25)], danger_distance=6)
+    planner = SPSOUAV3DPlanner(env)
+    paths = np.cumsum(rng.uniform([-3, -3, -2], [12, 12, 4], (40, 7, 3)), axis=1) + [3, 3, 20]
+    swarm = planner.evaluate_swarm(paths)
+    for i, path in enumerate(paths):
+        assert planner._assessment(swarm, i) == planner.evaluate_path(path)
+        # The hard feasibility flag must agree with the environment's own segment check.
+        legs_free = all(env.is_collision_free(a, b) for a, b in zip(path[:-1], path[1:]))
+        assert not planner.evaluate_path(path)['feasible'] or legs_free
+
+
+@pytest.mark.parametrize('encoding', ['spherical', 'cartesian'])
+@pytest.mark.parametrize('frame', ['absolute', 'terrain'])
+def test_encodings_and_altitude_frames_return_audited_absolute_paths(encoding, frame):
+    x, y = np.meshgrid(np.arange(41), np.arange(41))
+    env = Terrain3DEnv(10*np.exp(-((x-20)**2+(y-20)**2)/60), h_min=5, h_max=40,
+                       threats=[ThreatZone(20, 20, 3)], danger_distance=2)
+    planner = SPSOUAV3DPlanner(env, config=dict(n_particles=20, n_iterations=15, n_waypoints=4,
+                                               encoding=encoding, altitude_frame=frame))
+    start, goal = (2., 2., 22.), (38., 38., 22.)
+    a, b = planner.plan(start, goal, seed=3), planner.plan(start, goal, seed=3)
+    assert a.success and a.path == b.path and a.path[0] == start and a.path[-1] == goal
+    assert planner.evaluate_path(a.path)['cost'] == a.cost
+    assert all(env.is_collision_free(p, q) for p, q in zip(a.path[:-1], a.path[1:]))
+    assert a.function_evals == 20*16
+
+
+def test_terrain_frame_searches_height_above_ground():
+    env = Terrain3DEnv(np.tile(np.arange(11.)*2, (11, 1)), h_min=0, h_max=50)
+    planner = SPSOUAV3DPlanner(env, config=dict(n_waypoints=1, encoding='cartesian', altitude_frame='terrain'))
+    path = planner._decode((0., 5., 20.), (10., 5., 40.), np.array([[[4., 5., 20.]]]))[0]
+    np.testing.assert_allclose(path, [(0, 5, 20), (4, 5, 28), (10, 5, 40)])
+    lower, upper = planner._bounds((0., 5., 20.), (10., 5., 20.))
+    assert lower.tolist() == [0, 0, 0] and upper.tolist() == [10, 10, 50]
+
+
+@pytest.mark.parametrize('config', [{'encoding': 'polar'}, {'altitude_frame': 'sea'}])
+def test_unknown_search_space_is_rejected(config):
     with pytest.raises(ValueError):
         SPSOUAV3DPlanner(flat(), config=config)

@@ -1,0 +1,192 @@
+\chapter{Các Thuật Toán Tìm Đường}
+\label{ch:algorithms}
+
+\section{Thuật toán A*}
+
+\subsection{Nguyên lý và heuristic Octile}
+\texttt{A*} \cite{hart1968astar} là thuật toán tìm kiếm thông tin (\textit{informed search}) mở rộng từ Dijkstra bằng cách bổ sung một hàm ước lượng heuristic $h(n)$ để dẫn hướng quá trình mở rộng đỉnh về phía đích $t$. Tại mỗi thời điểm, thuật toán duy trì:
+\begin{itemize}
+  \item Tập \texttt{OPEN} (cài bằng hàng đợi ưu tiên min-heap) chứa các đỉnh ứng viên, sắp theo khóa $f(n) = g(n) + h(n)$. Khi hòa giá trị $f$, thuật toán ưu tiên đỉnh có $h(n)$ nhỏ hơn (tức gần đích hơn) để thu hẹp vùng tìm kiếm.
+  \item Tập \texttt{CLOSED} chứa các đỉnh đã được mở rộng.
+  \item Bảng \texttt{parent} lưu con trỏ cha để dựng ngược đường đi từ $t$ về $s$.
+\end{itemize}
+
+Trên lưới 8-liên thông (bài toán P1), khoảng cách \textbf{Octile} giữa $u = (r, c)$ và $t = (r_t, c_t)$ được định nghĩa với $\Delta_r = |r - r_t|$, $\Delta_c = |c - c_t|$, $\Delta_{\max} = \max(\Delta_r, \Delta_c)$, $\Delta_{\min} = \min(\Delta_r, \Delta_c)$:
+\begin{equation}
+  h_{\mathrm{octile}}(u, t) = \Delta_{\max} + (\sqrt{2} - 1)\,\Delta_{\min} = (\Delta_{\max} - \Delta_{\min}) + \sqrt{2}\,\Delta_{\min}.
+  \label{eq:octile}
+\end{equation}
+Hàm này tính trong thời gian $O(1)$ và là khoảng cách chính xác trên lưới 8 hướng không có vật cản (xem chứng minh tại Chương~\ref{ch:theory}).
+
+\subsection{Mã giả và cấu trúc dữ liệu}
+Hình~\ref{fig:astar-pseudo} trình bày mã giả khớp trực tiếp với hiện thực trong \texttt{src/planners/astar.py}. Thay vì dùng thao tác \texttt{DECREASE-KEY} (không có sẵn trong mô-đun \texttt{heapq} của Python), thuật toán sử dụng kỹ thuật \textit{lazy deletion}: mỗi khi $g[v]$ giảm, một bản ghi mới $(f, h, \text{counter}, v)$ được đẩy vào heap; các bản ghi cũ của những đỉnh đã nằm trong \texttt{CLOSED} sẽ được bỏ qua ngay khi lấy ra (dòng~5).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.95\textwidth}
+\small
+\begin{verbatim}
+A*(G, s, t, h):
+ 1  g[s] <- 0 ; parent[s] <- NIL ; CLOSED <- empty
+ 2  OPEN <- min-heap chua (f = h(s), h(s), counter, s)
+ 3  while OPEN is not empty:
+ 4      (f, ., ., u) <- POP-MIN(OPEN)
+ 5      if u in CLOSED: continue              // lazy deletion
+ 6      CLOSED <- CLOSED U {u}
+ 7      if u = t: return RECONSTRUCT(parent, t), g[t]
+ 8      for each (v, c(u,v)) in NEIGHBORS(u): // <= 8 lang gieng
+ 9          if v in CLOSED: continue
+10          if g[u] + c(u,v) < g[v]:          // g[v] = +inf neu chua thay
+11              g[v] <- g[u] + c(u,v) ; parent[v] <- u
+12              PUSH(OPEN, (g[v] + h(v), h(v), next(counter), v))
+13  return FAILURE
+\end{verbatim}
+\end{minipage}
+\caption{Mã giả thuật toán \texttt{A*} với \textit{lazy deletion} và phá thế hòa theo $h$ nhỏ hơn.}
+\label{fig:astar-pseudo}
+\end{figure}
+
+Các cấu trúc dữ liệu chính trong hiện thực gồm: \texttt{heapq} (heap nhị phân lưu bộ khóa ưu tiên), hai bảng băm \texttt{dict} (\texttt{g\_score}, \texttt{parent}) và một tập băm \texttt{set} (\texttt{closed}). Phép nới lỏng cạnh được tách riêng thành phương thức \texttt{\_update\_vertex} để \texttt{Theta*} kế thừa và ghi đè trực tiếp.
+
+\subsection{Hiện thực và kiểm thử}
+Môi trường lưới nằm ở \texttt{src/env/grid\_map.py} (\texttt{GridMap2D}), phụ trách đọc bản đồ và kịch bản MovingAI, đổi tọa độ \texttt{(col, row)} sang \texttt{(row, col)}, kiểm tra biên, chặn cắt góc (\texttt{allow\_corner\_cutting=False}) và tính \texttt{octile\_distance}. Thuật toán nằm ở \texttt{src/planners/astar.py} (\texttt{AStarPlanner}), kế thừa \texttt{BasePlanner} để tự đo thời gian bằng \texttt{time.perf\_counter} và đỉnh cấp phát bộ nhớ Python bằng \texttt{tracemalloc}.
+
+Nhóm viết 4 unit test cho \texttt{A*} trong \texttt{tests/test\_core.py} (kiểm tra bất đẳng thức tam giác và cận dưới của Octile trên lưới trống $25\times 25$, kiểm tra bật/tắt cắt góc, kiểm tra đường đi hợp lệ trên \texttt{sample\_room.map}, và so chi phí với file \texttt{.scen}). Cả 4 test đều pass. Ngoài ra, script kiểm chứng trên 8 bản đồ MovingAI $512 \times 512$ cũng khớp $50/50$ kịch bản ở cả 8 bản đồ (Bảng~\ref{tab:tv1-verify}, Chương~\ref{ch:theory}).
+
+\section{Thuật toán Theta*}
+\texttt{Theta*} \cite{nash2007theta,daniel2010theta} là thuật toán tìm đường \textit{any-angle} trên lưới. Thay vì giới hạn các cạnh đường đi chỉ theo 8 hướng lưới ($0^\circ, 45^\circ, 90^\circ, \dots$) như \texttt{A*}, \texttt{Theta*} cho phép cha của một đỉnh là tổ tiên nằm xa hơn miễn là giữa hai đỉnh có tầm nhìn thẳng không bị vật cản che khuất.
+
+\subsection{Line-of-Sight và Bresenham}
+Thuật toán Bresenham \cite{bresenham1965} duyệt qua các ô nguyên nằm trên đoạn thẳng nối từ ô $u=(r_0, c_0)$ tới ô $v=(r_1, c_1)$ chỉ bằng phép cộng số nguyên. Hàm \texttt{has\_line\_of\_sight(grid\_map, u, v)} trong \texttt{src/env/line\_of\_sight.py} trả về \texttt{True} khi:
+\begin{enumerate}
+  \item Cả hai đầu mút $u, v$ đều hợp lệ (nằm trong biên lưới và không phải vật cản).
+  \item Mọi ô đi qua trên đường Bresenham từ $u$ đến $v$ đều là ô tự do.
+  \item Khi \texttt{allow\_corner\_cutting=False} và thuật toán thực hiện một bước chéo $(r_{\mathrm{prev}}, c_{\mathrm{prev}}) \to (r, c)$ (cả $r$ và $c$ cùng thay đổi), cả hai ô kề trực giao $(r_{\mathrm{prev}}, c)$ và $(r, c_{\mathrm{prev}})$ đều phải là ô tự do để tia nhìn không lọt qua khe góc giữa hai ô tường.
+\end{enumerate}
+Hàm thoát sớm ngay khi gặp ô bị chặn đầu tiên và chỉ sử dụng $O(1)$ bộ nhớ phụ.
+
+\textbf{Kiểm tra hình học chính xác.} Để kiểm tra LOS có để lọt trường hợp cắt tường hay không, chương trình so \texttt{has\_line\_of\_sight} với phép thử chính xác dùng số hữu tỉ (\texttt{fractions.Fraction}): đoạn thẳng mở nối hai tâm ô có đi vào phần trong của ô tường nào không. Trên $554{,}132$ cặp có thứ tự (100 lưới ngẫu nhiên $10 \times 10$, mật độ tường $0.25$):
+\begin{itemize}
+  \item \textbf{0} cặp bị chấp nhận nhầm dù cắt qua tường (LOS có tính bảo thủ).
+  \item \textbf{64,750} cặp ($11.7\%$) bị từ chối dù đoạn thẳng không vào phần trong tường, vì đi chạm góc hoặc lọt qua khe giữa hai tường chéo.
+  \item \textbf{15,752} cặp ($2.8\%$) cho kết quả khác nhau khi đảo chiều $a \to b$ thành $b \to a$, do cách phá thế hòa sai số của Bresenham phụ thuộc hướng đi.
+\end{itemize}
+
+\textbf{Lưu ý về tiền tố đường Bresenham.} Đường Bresenham từ $a$ đến $b$ và từ $a$ đến một ô $b'$ nằm giữa đoạn $ab$ có thể đi qua các ô khác nhau. Vì vậy có thể xảy ra trường hợp $\mathrm{LOS}(a, b)$ đúng nhưng $\mathrm{LOS}(a, b')$ sai dù $b'$ nằm trên đoạn thẳng $ab$. Hiện tượng này là một nguyên nhân của phản ví dụ ở Mục~\ref{sec:cex}.
+
+\subsection{Path 1, Path 2 và heuristic Euclid}
+\texttt{ThetaStarPlanner} kế thừa trực tiếp khung tìm kiếm \texttt{OPEN}/\texttt{CLOSED} của \texttt{AStarPlanner} và chỉ thay đổi hai thành phần:
+\begin{enumerate}
+  \item \textbf{Phép nới lỏng đỉnh \texttt{\_update\_vertex} (Hình~\ref{fig:theta-pseudo}):} Khi xét láng giềng $v$ của đỉnh $u$ (với $p = \mathrm{parent}[u]$), thuật toán kiểm tra \textbf{Path 2} trước: nếu $p$ tồn tại và $\mathrm{LOS}(p, v)$ đúng, ứng viên cha của $v$ được đặt là $p$ với $g_{\mathrm{new}} = g[p] + c(p, v)$. Ngược lại, thuật toán quay về \textbf{Path 1} (như \texttt{A*} chuẩn): ứng viên cha là $u$ với $g_{\mathrm{new}} = g[u] + c(u, v)$.
+  \item \textbf{Heuristic Euclid:} Vì đường đi của \texttt{Theta*} có thể nối thẳng theo góc bất kỳ, khoảng cách Octile có thể \textit{đánh giá vượt} độ dài đường thẳng thực (ví dụ hai ô lệch $(1,2)$ có $h_{\mathrm{octile}} = 2 + (\sqrt{2}-1) \approx 2.414 > \sqrt{5} \approx 2.236$), làm mất tính \textit{admissible}. Do đó \texttt{ThetaStarPlanner} bắt buộc dùng khoảng cách Euclid $h(u, t) = \sqrt{(r_u - r_t)^2 + (c_u - c_t)^2}$.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.95\textwidth}
+\small
+\begin{verbatim}
+_update_vertex(u, v, step_cost):
+ 1  parent_u <- parent[u]
+ 2  if parent_u != NIL and has_line_of_sight(env, parent_u, v):   // Path 2
+ 3      tentative_g <- g[parent_u] + euclidean_dist(parent_u, v)
+ 4      candidate_parent <- parent_u
+ 5  else:                                                            // Path 1
+ 6      tentative_g <- g[u] + step_cost
+ 7      candidate_parent <- u
+ 8  if tentative_g < g[v]:
+ 9      g[v] <- tentative_g ; parent[v] <- candidate_parent
+10      PUSH(OPEN, (tentative_g + h_euclid(v, goal), h_euclid(v, goal),
+                    next(counter), v))
+\end{verbatim}
+\end{minipage}
+\caption{Phép nới lỏng \texttt{\_update\_vertex} của Basic \texttt{Theta*} trong \texttt{src/planners/thetastar.py}.}
+\label{fig:theta-pseudo}
+\end{figure}
+
+\subsection{Hiện thực và kiểm thử hình học}
+Mã nguồn nằm ở \texttt{src/env/line\_of\_sight.py} và \texttt{src/planners/thetastar.py}. Trong \texttt{tests/test\_core.py} có 11 test cho LOS và \texttt{Theta*} (đều pass), gồm: kiểm tra \texttt{bresenham\_cells} giữ đủ hai đầu mút và đúng số ô; kiểm tra LOS trên lưới trống, qua tường và qua khe góc chéo; kiểm tra ngẫu nhiên trên 5 lưới $8\times 8$ bằng số hữu tỉ \texttt{Fraction} để chắc chắn không đoạn nào cắt vào phần trong ô tường; kiểm tra \texttt{Theta*} trả đúng 1 đoạn thẳng dài $\sqrt{58}$ từ $(0,0)$ tới $(3,7)$ trên lưới trống $10\times 10$; kiểm tra \texttt{Theta*} không dài hơn \texttt{A*} trên \texttt{sample\_room.map}; đối chiếu trên \texttt{sample\_room.map.scen} (ngắn hơn hoặc bằng \texttt{A*}, mọi đoạn đều có LOS và chi phí khớp tổng độ dài Euclid); và kiểm tra trường hợp bị chặn bởi khe hai góc tường.
+
+\section{Thuật toán đàn kiến ACO}
+ACO là một metaheuristic lấy cảm hứng từ hành vi tìm đường ngắn nhất của đàn kiến thông qua dấu vết pheromone ($\tau$) \cite{aco2006}. Ban đầu các kiến khám phá ngẫu nhiên và rải mùi lên những ô đã đi qua; đường càng ngắn thì lượng pheromone bồi đắp càng lớn. Qua nhiều thế hệ, những ô thuộc đường tốt tích lũy mùi đậm hơn và thu hút nhiều kiến đi theo.
+
+\subsection{Biểu diễn và quy tắc chuyển trạng thái}
+Không gian tìm kiếm là đồ thị lưới vô hướng 8 hướng $G = (V, E)$ kích thước $H \times W$ (cùng quy tắc không cắt góc với \texttt{A*}). Khác với mô hình lý thuyết lưu mùi trên cạnh, hiện thực \texttt{ACOPlanner} (\texttt{src/planners/aco.py}) lưu nồng độ pheromone $\tau(v)$ và thông tin heuristic $\eta(v)$ trực tiếp trên từng ô tự do của lưới (giá trị tại ô vật cản luôn bằng $0$):
+\begin{itemize}
+    \item $\tau(v)$ được khởi tạo đồng nhất bằng $\tau_{\max}$ trên mọi ô tự do và được giữ trong $[\tau_{\min}, \tau_{\max}]$ sau mỗi lần cập nhật.
+    \item $\eta(v) = \dfrac{1}{h_{\mathrm{octile}}(v, g) + 1}$, trong đó $h_{\mathrm{octile}}(v, g)$ là khoảng cách Octile từ ô $v$ tới đích $g$.
+\end{itemize}
+
+Tại ô hiện tại $u$, với tập láng giềng hợp lệ chưa thăm $\mathcal{N}_u^k$, độ hấp dẫn của mỗi ứng viên $v \in \mathcal{N}_u^k$ được tính bằng:
+\begin{equation}
+  w(v) = [\tau(v)]^\alpha \cdot \left[\frac{\eta(v)}{c(u, v)}\right]^\beta,
+\end{equation}
+trong đó $c(u, v) \in \{1, \sqrt{2}\}$ là chi phí bước đi và $\alpha, \beta$ là hai trọng số điều chỉnh mức ảnh hưởng của mùi pheromone và heuristic.
+
+Thuật toán chọn ô kế tiếp theo quy tắc giả ngẫu nhiên tỷ lệ (kiểu ACS): sinh một số ngẫu nhiên $r \in [0, 1)$,
+\begin{itemize}
+    \item nếu $r < q_0$ (khai thác): chọn trực tiếp $v^* = \arg\max_{v \in \mathcal{N}_u^k} w(v)$;
+    \item ngược lại, với xác suất $1 - q_0$ (khám phá): quay bánh xe Roulette theo phân phối chuẩn hóa $p(v) = w(v) / \sum_{l \in \mathcal{N}_u^k} w(l)$. Nếu tổng trọng số bằng $0$ hoặc không hữu hạn, thuật toán chọn đều ngẫu nhiên trong $\mathcal{N}_u^k$.
+\end{itemize}
+
+\subsection{Dựng đường và xử lý ngõ cụt}
+Với trường hợp biên \texttt{start == goal}, thuật toán trả về ngay đường $[s]$ với chi phí $0$ và $0$ lần đánh giá. Ở trường hợp thông thường, mỗi kiến $k \in \{1, \dots, m\}$ khởi tạo đường đi $P^k = [s]$, ngăn xếp lưu lịch sử bước \texttt{stack} $= [(s, 0)]$ và tập ô đã thăm $\mathcal{V}^k = \{s\}$ (đưa cả $s$ vào ngay từ đầu để tránh quay lại tạo chu trình).
+
+Trong tối đa $S$ vòng lặp: nếu đỉnh ở đầu ngăn xếp là đích $g$ thì trả về đường đi và tổng chi phí. Ngược lại, kiến tìm tập láng giềng 8 hướng hợp lệ chưa nằm trong $\mathcal{V}^k$. Nếu còn ít nhất một ô hợp lệ, kiến chọn ô kế tiếp bằng quy tắc chuyển trạng thái ở trên rồi đẩy vào \texttt{path}, \texttt{stack} và $\mathcal{V}^k$. Nếu gặp ngõ cụt ($\mathcal{N}_u^k = \emptyset$), kiến \textbf{quay lui} từng bước bằng cách pop khỏi \texttt{stack}, xóa ô cụt khỏi $\mathcal{V}^k$ và trừ chi phí bước đó (nếu lùi tới gốc mà không còn nhánh thì dừng sớm). Quá $S$ bước chưa chạm đích thì lượt kiến đó trả về thất bại ($[], \infty$).
+
+\subsection{Cập nhật pheromone và MMAS}
+Sau khi $m$ con kiến hoàn tất một thế hệ, ma trận pheromone trên tập ô tự do được cập nhật theo phong cách $\mathcal{MAX}\text{--}\mathcal{MIN}$ Ant System (MMAS):
+\begin{enumerate}
+    \item \textbf{Bay hơi:} giảm mùi trên mọi ô tự do theo hệ số $\rho \in (0, 1]$:
+    \begin{equation}
+      \tau(v) \leftarrow (1 - \rho)\,\tau(v).
+    \end{equation}
+    \item \textbf{Bồi đắp:} để tránh mất dấu đường đi tốt khi một thế hệ có ít kiến về đích, code ưu tiên bồi mùi dọc theo nghiệm tốt nhất toàn cục hiện tại (\texttt{global\_best\_path}); nếu chưa có nghiệm toàn cục mới dùng nghiệm tốt nhất của thế hệ (\texttt{best\_iter\_path}):
+    \begin{equation}
+      \tau(v) \leftarrow \tau(v) + \frac{1}{C_{\mathrm{deposit}}}, \qquad v \in P_{\mathrm{deposit}},
+    \end{equation}
+    với điều kiện $0 < C_{\mathrm{deposit}} < \infty$ (tức hằng số $Q = 1$).
+    \item \textbf{Kẹp biên trên ô tự do:} áp dụng $\tau(v) \leftarrow \min(\tau_{\max}, \max(\tau_{\min}, \tau(v)))$ chỉ trên mặt nạ ô tự do, giữ nguyên $\tau = 0$ tại các ô vật cản.
+\end{enumerate}
+
+\subsection{Mã giả, seed và lịch sử hội tụ}
+Vì việc chọn bước dùng bộ sinh số ngẫu nhiên (\texttt{numpy.random.default\_rng(seed)}), mỗi lượt chạy cần truyền một \texttt{seed} cố định để kết quả và đường hội tụ tái lập được hoàn toàn.
+
+Trong mỗi lần chạy \texttt{ACOPlanner.\_solve()}, hai chỉ số theo dõi chính là:
+\begin{itemize}
+    \item \textbf{\texttt{function\_evals} (FE):} tăng thêm $1$ sau mỗi lượt dựng đường của một con kiến (kể cả khi kiến không tới đích), vì vậy sau $T$ thế hệ với $m$ kiến luôn có $\mathrm{FE} = m \times T$ (ví dụ 4 kiến $\times$ 6 vòng $= 24$ ở Chương 5).
+    \item \textbf{\texttt{convergence\_history}:} lưu danh sách giá trị \texttt{global\_best\_cost} ở cuối mỗi thế hệ (độ dài $T$; mang giá trị $\infty$ cho các thế hệ chưa có kiến nào chạm đích).
+\end{itemize}
+Hình~\ref{fig:aco-pseudo} tóm tắt mã giả khớp với hiện thực \texttt{src/planners/aco.py}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.95\textwidth}
+\small
+\begin{verbatim}
+ACO(env, s, g, m, T, S, alpha, beta, rho, q0, tau_min, tau_max, seed):
+ 1  if s == g: return path=[s], cost=0, FE=0, history=[0]
+ 2  rng <- default_rng(seed)
+ 3  tau <- tau_max tren moi o tu do (0 tren o tuong)
+ 4  eta <- 1 / (h_octile(cell, g) + 1)  (0 tren o tuong)
+ 5  global_best_path <- []; global_best_cost <- +inf
+ 6  FE <- 0; history <- []
+ 7  for i = 1 to T:
+ 8      iter_best_path <- []; iter_best_cost <- +inf
+ 9      for k = 1 to m:
+10          (path, cost) <- ConstructPathWithBacktrack(s, g, S, tau, eta)
+11          FE <- FE + 1
+12          if cost < iter_best_cost: update iter_best
+13          if cost < global_best_cost: update global_best
+14      history.append(global_best_cost)
+15      tau[free] <- (1 - rho) * tau[free]
+16      deposit <- global_best if finite else iter_best
+17      if deposit valid: tau[v] <- tau[v] + 1/cost(deposit)
+18      tau[free] <- clip(tau[free], tau_min, tau_max)
+19  return global_best_path, global_best_cost, history, FE
+\end{verbatim}
+\end{minipage}
+\caption{Mã giả thuật toán \texttt{ACOPlanner} khớp với \texttt{src/planners/aco.py}.}
+\label{fig:aco-pseudo}
+\end{figure}
+

@@ -90,24 +90,32 @@ class Terrain3DEnv(BaseEnvironment):
         endpoints and an interior stationary point exhaust its extrema.
         """
         points = np.asarray(path, dtype=float)
-        a, delta = points[:-1], np.diff(points, axis=0)
-        owners, left, right = [], [], []
-        for i, (p, d) in enumerate(zip(a, delta)):
-            cuts = [np.array([0., 1.])]
-            for axis, maximum in ((0, self.max_x), (1, self.max_y)):
-                if abs(d[axis]) > 1e-14:
-                    lo = max(0., min(p[axis], p[axis] + d[axis]))
-                    hi = min(maximum, max(p[axis], p[axis] + d[axis]))
-                    lines = np.arange(math.floor(lo / self.resolution) + 1,
-                                      math.ceil(hi / self.resolution)) * self.resolution
-                    ts = (lines - p[axis]) / d[axis]
-                    cuts.append(ts[(ts > 0) & (ts < 1)])
-            ts = np.unique(np.concatenate(cuts))
-            owners.extend([i] * (len(ts) - 1))
-            left.extend(ts[:-1])
-            right.extend(ts[1:])
-        owner = np.asarray(owners)
-        t0, t1 = np.asarray(left), np.asarray(right)
+        return self.leg_clearances(points[:-1], np.diff(points, axis=0))
+
+    def leg_clearances(self, a: np.ndarray, delta: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """clearance_ranges for any batch of legs a -> a + delta, both (L, 3)."""
+        count = len(a)
+        owners = [np.arange(count), np.arange(count)]
+        cuts = [np.zeros(count), np.ones(count)]
+        for axis, maximum in ((0, self.max_x), (1, self.max_y)):
+            p, d = a[:, axis], delta[:, axis]
+            lo = np.maximum(0., np.minimum(p, p + d))
+            hi = np.minimum(maximum, np.maximum(p, p + d))
+            first = np.floor(lo / self.resolution) + 1
+            lines = np.maximum(np.ceil(hi / self.resolution) - first, 0).astype(int)
+            lines[np.abs(d) <= 1e-14] = 0
+            who = np.repeat(np.arange(count), lines)
+            step = np.arange(len(who)) - np.repeat(np.cumsum(lines) - lines, lines)
+            t = ((first[who] + step) * self.resolution - p[who]) / d[who]
+            inside = (t > 0) & (t < 1)
+            owners.append(who[inside])
+            cuts.append(t[inside])
+        owner, t = np.concatenate(owners), np.concatenate(cuts)
+        order = np.lexsort((t, owner))
+        owner, t = owner[order], t[order]
+        # Consecutive cuts of the same leg bound one cell interval.
+        same = owner[:-1] == owner[1:]
+        t0, t1, owner = t[:-1][same], t[1:][same], owner[:-1][same]
 
         def heights(t: np.ndarray) -> np.ndarray:
             q = a[owner] + t[:, None] * delta[owner]
@@ -130,9 +138,14 @@ class Terrain3DEnv(BaseEnvironment):
     def threat_distances(self, path: np.ndarray, threat: ThreatZone) -> np.ndarray:
         """Min projected distance per leg, restricted to z <= cylinder ceiling."""
         points = np.asarray(path, dtype=float)
-        a, delta = points[:-1], np.diff(points, axis=0)
+        return self.leg_threat_distances(points[:-1], points[1:], threat)
+
+    @staticmethod
+    def leg_threat_distances(a: np.ndarray, b: np.ndarray, threat: ThreatZone) -> np.ndarray:
+        """threat_distances for any batch of legs a -> b, both (L, 3)."""
+        delta = b - a
         lo, hi = np.zeros(len(a)), np.ones(len(a))
-        active = np.minimum(a[:, 2], points[1:, 2]) <= threat.height
+        active = np.minimum(a[:, 2], b[:, 2]) <= threat.height
         if math.isfinite(threat.height):
             dz = delta[:, 2]
             crossing = np.divide(threat.height - a[:, 2], dz,
