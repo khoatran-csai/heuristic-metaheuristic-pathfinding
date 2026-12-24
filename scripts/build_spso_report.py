@@ -201,7 +201,7 @@ def origins():
         system = ('WSL2 Ubuntu' if 'WSL2' in env['platform'] else env['platform'].split('-arm64')[0])
         rows.append([name, system, env['cpu'], env['python'].split()[0], env['packages']['numpy']])
     for row in rows:
-        row[2] = row[2].replace('(R)', '').replace('(TM)', '').replace(' Core', '').split(' @')[0]
+        row[2] = row[2].replace('(R)', '').replace('(TM)', '').replace(' Core', '').split(' @')[0].removesuffix(' CPU')
     write('origins.tex', table('>{\\raggedright}p{4.2cm}>{\\raggedright}p{3.4cm}>{\\raggedright}p{3.4cm}ll', 'Bộ kết quả & Hệ điều hành & CPU & Python & numpy',
                                          [[escape(v) for v in row] for row in rows]))
 
