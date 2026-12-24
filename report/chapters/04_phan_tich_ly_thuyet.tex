@@ -1,0 +1,274 @@
+\chapter{Phân Tích Lý Thuyết}
+\label{ch:theory}
+
+\section{Tính chất và độ phức tạp của A*}
+
+\subsection{Tính admissible của heuristic Octile}
+Gọi $G_{\mathrm{full}}$ là đồ thị 8 hướng trên toàn bộ lưới $H \times W$ khi không có vật cản, và $d_{\mathrm{full}}$ là khoảng cách đường đi ngắn nhất trên $G_{\mathrm{full}}$. Với $u = (r, c)$ và đích $t = (r_t, c_t)$, ký hiệu $\Delta_r = |r - r_t|$, $\Delta_c = |c - c_t|$, $\Delta_{\max} = \max(\Delta_r, \Delta_c)$, $\Delta_{\min} = \min(\Delta_r, \Delta_c)$ và $h(u) = h_{\mathrm{octile}}(u, t)$.
+
+\textbf{Bổ đề 1.} \textit{Với mọi ô $u$ trên lưới, ta có $h(u) = d_{\mathrm{full}}(u, t)$.}
+
+\textit{Chứng minh.}
+\begin{itemize}
+  \item \textit{Chiều $(\ge)$:} Xét một đường bất kỳ từ $u$ đến $t$ trong $G_{\mathrm{full}}$, gồm $a$ bước ngang/dọc và $b$ bước chéo, có tổng chi phí $a + \sqrt{2}\,b$. Vì mỗi bước thay đổi mỗi tọa độ tối đa $1$, ta có $a + b \ge \Delta_{\max}$. Đồng thời, mỗi bước ngang/dọc thay đổi khoảng cách Manhattan tối đa $1$ còn bước chéo thay đổi tối đa $2$, nên $a + 2b \ge \Delta_r + \Delta_c = \Delta_{\max} + \Delta_{\min}$. Sử dụng đồng nhất thức:
+  \[a + \sqrt{2}\,b = (2 - \sqrt{2})(a + b) + (\sqrt{2} - 1)(a + 2b),\]
+  và lưu ý cả hai hệ số $(2 - \sqrt{2}) > 0$ và $(\sqrt{2} - 1) > 0$, ta thu được:
+  \[a + \sqrt{2}\,b \ge (2 - \sqrt{2})\Delta_{\max} + (\sqrt{2} - 1)(\Delta_{\max} + \Delta_{\min}) = \Delta_{\max} + (\sqrt{2} - 1)\Delta_{\min} = h(u).\]
+  \item \textit{Chiều $(\le)$:} Đi $\Delta_{\min}$ bước chéo rồi $\Delta_{\max} - \Delta_{\min}$ bước thẳng. Mọi cạnh đều tồn tại trong $G_{\mathrm{full}}$ (do không có vật cản) và tổng chi phí đúng bằng $\sqrt{2}\,\Delta_{\min} + (\Delta_{\max} - \Delta_{\min}) = h(u)$.
+\end{itemize}
+
+\textbf{Định lý 1 (Tính admissible).} \textit{Với mọi đỉnh $u \in V$, ta có $0 \le h(u) \le h^*(u)$ và $h(t) = 0$.}
+
+\textit{Chứng minh.} Đồ thị $G$ là đồ thị con của $G_{\mathrm{full}}$ (vật cản loại bớt đỉnh, quy tắc không cắt góc loại bớt cạnh chéo, trọng số các cạnh giữ nguyên). Do đó mọi đường $u \to t$ trong $G$ cũng là đường hợp lệ trong $G_{\mathrm{full}}$, suy ra $h^*(u) = d(u, t) \ge d_{\mathrm{full}}(u, t) = h(u)$ theo Bổ đề 1. Nếu $t$ không đến được từ $u$ thì $h^*(u) = +\infty$ nên bất đẳng thức hiển nhiên đúng. Tính chất $h(t) = 0$ và $h(u) \ge 0$ suy ra trực tiếp từ công thức.
+
+\subsection{Tính consistent và việc mở rộng đỉnh}
+\textbf{Định lý 2 (Tính consistent).} \textit{Với mọi cạnh $(u, v) \in E$, ta có $h(u) \le c(u, v) + h(v)$.}
+
+\textit{Chứng minh.} Vì $d_{\mathrm{full}}$ là metric đường đi ngắn nhất nên thỏa bất đẳng thức tam giác. Hơn nữa $(u, v)$ cũng là cạnh của $G_{\mathrm{full}}$, nên $d_{\mathrm{full}}(u, v) \le c(u, v)$. Do đó:
+\[h(u) = d_{\mathrm{full}}(u, t) \le d_{\mathrm{full}}(u, v) + d_{\mathrm{full}}(v, t) \le c(u, v) + h(v).\]
+
+\textbf{Hệ quả 2a.} Cộng dồn bất đẳng thức trên dọc một đường bất kỳ $Q$ từ $u$ đến $w$, ta có $h(u) \le c(Q) + h(w)$, suy ra $h(u) \le d(u, w) + h(w)$. Đặc biệt với $w = t$ và $h(t) = 0$, tính \textit{consistent} trực tiếp kéo theo tính \textit{admissible}.
+
+\textbf{Bất biến vòng lặp và điều kiện dừng.} Tại đầu mỗi vòng \texttt{while} của \texttt{A*} (Hình~\ref{fig:astar-pseudo}), bốn bất biến sau được duy trì:
+\begin{itemize}
+  \item \textbf{(I1)} Nếu $g[v] < \infty$ thì lần theo \texttt{parent} từ $v$ về $s$ tạo thành một đường hợp lệ có chi phí đúng bằng $g[v]$.
+  \item \textbf{(I2)} $g[v] \ge g^*(v)$ với mọi $v \in V$ (hệ quả trực tiếp của (I1)).
+  \item \textbf{(I3)} Mọi $v \in \mathrm{CLOSED}$ đều thỏa $g[v] = g^*(v)$ (chứng minh ở Định lý 3).
+  \item \textbf{(I4)} Mọi $v \notin \mathrm{CLOSED}$ có $g[v] < \infty$ đều có ít nhất một bản ghi trong \texttt{OPEN} với khóa $g[v] + h(v)$.
+\end{itemize}
+Thuật toán dừng khi lấy ra $t$ (thành công) hoặc khi \texttt{OPEN} rỗng (thất bại). Vì mỗi đỉnh chỉ mở rộng tối đa một lần và mỗi cung chỉ gây tối đa một phép giãn thành công, tổng số lần đẩy vào heap không vượt quá $1 + |A|$, đảm bảo thuật toán luôn dừng.
+
+\textbf{Bổ đề 3 (Đơn điệu của khóa $f$).} \textit{Dãy giá trị $f$ của các đỉnh được lấy ra khỏi \texttt{OPEN} và thêm vào \texttt{CLOSED} là không giảm.}
+
+\textit{Chứng minh.} Khi mở rộng $u$ với khóa $f_u = g[u] + h(u)$, mọi bản ghi mới được đẩy vào có khóa $g[u] + c(u, v) + h(v) \ge g[u] + h(u) = f_u$ theo Định lý 2. Các bản ghi sẵn có trong heap đều có khóa $\ge f_u$ vì $f_u$ vừa là phần tử nhỏ nhất. Do đó khóa nhỏ nhất trong heap sau bước này vẫn $\ge f_u$.
+
+\textbf{Định lý 3 (Tối ưu và mỗi đỉnh mở rộng $\le 1$ lần).} \textit{Với $h$ consistent, mỗi khi đỉnh $n$ được đưa vào \texttt{CLOSED}, ta có $g[n] = g^*(n)$.}
+
+\textit{Chứng minh.} Quy nạp mạnh theo thứ tự mở rộng. Đỉnh đầu tiên là $s$ với $g[s] = 0 = g^*(s)$. Giả sử mọi đỉnh mở rộng trước $n$ đều đạt $g^*$, nhưng phản chứng $g[n] > g^*(n)$. Gọi $P^* = (s = p_0, \dots, p_k = n)$ là một đường tối ưu từ $s$ đến $n$, và $j \ge 1$ là chỉ số nhỏ nhất sao cho $p_j \notin \mathrm{CLOSED}$. Khi $p_{j-1}$ được mở rộng, theo giả thiết quy nạp $g[p_{j-1}] = g^*(p_{j-1})$, nên cạnh $(p_{j-1}, p_j)$ đã được giãn và kết hợp (I2) cho $g[p_j] = g^*(p_j)$.
+\begin{itemize}
+  \item Nếu $j = k$ thì $g[n] = g^*(n)$, mâu thuẫn.
+  \item Nếu $j < k$: theo (I4), \texttt{OPEN} đang chứa $p_j$. Áp dụng Hệ quả 2a cho $p_j$ và $n$, ta có:
+  \[g^*(p_j) + h(p_j) \le g^*(p_j) + d(p_j, n) + h(n) = g^*(n) + h(n) < g[n] + h(n).\]
+  Như vậy \texttt{POP-MIN} phải lấy $p_j$ ra trước $n$, mâu thuẫn với việc $n$ được lấy ra lúc này.
+\end{itemize}
+
+Từ Định lý 3 suy ra ba hệ quả quan trọng: (1) mỗi đỉnh chỉ mở rộng tối đa $1$ lần ($N_{\exp} \le |V|$); (2) khi lấy ra $t$ thì $g[t] = g^*(t) = C^*$ (\textbf{tối ưu} trên P1); và (3) nếu tồn tại đường $s \to t$ thì \texttt{OPEN} không thể rỗng trước khi mở rộng $t$ (\textbf{đầy đủ}).
+
+\textbf{Định lý 4 (Vai trò riêng của tính admissible \cite{hart1968astar}).} \textit{Nếu $h$ chỉ admissible (không nhất quán), \texttt{A*} \textbf{có mở lại đỉnh} (reopening) vẫn trả về đường tối ưu $C^*$, nhưng số lần mở rộng đỉnh trong trường hợp xấu nhất có thể tăng theo hàm \textbf{mũ} theo $|V|$ \cite{martelli1977}.}
+
+\textit{Lưu ý hiện thực.} Lớp \texttt{AStarPlanner} (\texttt{src/planners/astar.py}) đóng đỉnh vĩnh viễn (\texttt{if v in closed: continue}) nên chỉ đúng khi dùng heuristic \textbf{consistent} (như Octile cho \texttt{A*}). Nếu sau này thay bằng heuristic không nhất quán hoặc weighted \texttt{A*} ($w > 1$), bắt buộc phải bật lại cơ chế mở rộng đỉnh.
+
+\subsection{Độ phức tạp thời gian và bộ nhớ}
+Bảng~\ref{tab:astar-complexity} ánh xạ từng thao tác trong mã nguồn sang cấu trúc dữ liệu thực tế và chi phí tương ứng.
+
+\begin{table}[H]
+\centering
+\caption{Chi phí từng thao tác trong \texttt{AStarPlanner} gắn với cấu trúc dữ liệu Python.}
+\label{tab:astar-complexity}
+\begin{tabular}{llcc}
+\toprule
+Thao tác & Cấu trúc dữ liệu & Số lần & Chi phí mỗi lần \\
+\midrule
+\texttt{POP-MIN} & \texttt{heapq} (min-heap) & $\le 1 + |A|$ & $O(\log |A|)$ \\
+Kiểm tra/thêm \texttt{CLOSED} & \texttt{set} (bảng băm) & $O(|A|)$ & $O(1)$ kỳ vọng \\
+Sinh láng giềng & Duyệt 8 hướng, tra \texttt{numpy} & $N_{\exp} \le |V|$ & $O(1)$ \\
+Giãn cạnh và \texttt{PUSH} & \texttt{dict} + \texttt{heapq.heappush} & $\le |A|$ & $O(\log |A|)$ \\
+Dựng lại đường đi & \texttt{dict} \texttt{parent} & $1$ & $O(k) \le O(|V|)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Thời gian và bộ nhớ.} Vì $|A| \le |V|^2$ nên $\log|A| = O(\log|V|)$, do đó thời gian trường hợp xấu nhất là $O(|E|\log|V|)$. Trên lưới 8-liên thông, $|E| \le 4|V|$ nên:
+\[T_{\mathrm{A*}} = O(|V|\log|V|) = O(HW\log(HW)).\]
+Bộ nhớ cho \texttt{g\_score}, \texttt{parent}, \texttt{closed}, \texttt{visited\_nodes} đều là $O(|V|)$; \texttt{open\_heap} do \textit{lazy deletion} có kích thước tối đa $O(|A|) = O(|V|)$ trên lưới. Tổng bộ nhớ là $O(|V|)$.
+
+Bảng~\ref{tab:guarantees} tổng hợp phân loại đảm bảo lý thuyết của các thuật toán trong báo cáo.
+
+\begin{table}[H]
+\centering
+\caption{Phân loại mức đảm bảo lý thuyết của các thuật toán trong đề tài.}
+\label{tab:guarantees}
+\small
+\begin{tabular}{lccl}
+\toprule
+Thuật toán & Đầy đủ & Tối ưu & Ghi chú \\
+\midrule
+\texttt{A*} (Octile, P1) & Có & Có (trên lưới) & Định lý 1--3; mỗi đỉnh mở rộng $\le 1$ lần \\
+Dijkstra ($h = 0$) & Có & Có (P1) & Mở rộng nhiều đỉnh hơn \texttt{A*} \\
+\texttt{Theta*} (P2) & Có & Không (heuristic) & Xem phản ví dụ tại Mục~\ref{sec:cex} \\
+\texttt{ACO} (MMAS, $\tau_{\min} > 0$) & Theo xác suất & Tiệm cận ($t \to \infty$) & Xem Mục 4.3 (TV3) \\
+\texttt{SPSO} (P3) & Không bảo đảm & Không bảo đảm & Metaheuristic trên không gian liên tục \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kiểm chứng thực nghiệm lý thuyết (8 bản đồ MovingAI $512 \times 512$).} Kết quả chạy kịch bản \texttt{theory/scripts/verify\_tv1\_theory.py} (Python 3.11, macOS arm64, \texttt{allow\_corner\_cutting=False}) được tổng hợp trong Bảng~\ref{tab:tv1-verify}. Ngoài ra, kiểm chứng Bổ đề 1 trên lưới trống $25 \times 25$ cho sai lệch lớn nhất $3.55 \times 10^{-15}$.
+
+\begin{table}[H]
+\centering
+\caption{Kiểm chứng thực nghiệm các định lý của \texttt{A*} trên 8 bản đồ MovingAI $512 \times 512$ (tổng cộng 31.4 triệu cung kiểm tra tính nhất quán, 0 đỉnh mở rộng trùng, dãy $f$ luôn không giảm).}
+\label{tab:tv1-verify}
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+Bản đồ & $|V|$ & $|A|$ & $\max[h(u)-c-h(v)]$ & Khớp \texttt{.scen}* & \texttt{A*} mở rộng & Dijkstra mở rộng \\
+\midrule
+\texttt{8room\_000} & 206,642 & 1,300,108 & $1.1\times 10^{-13}$ & 50/50 & 91,819 & 197,733 \\
+\texttt{16room\_000} & 231,854 & 1,667,968 & $1.1\times 10^{-13}$ & 50/50 & 78,019 & 226,200 \\
+\texttt{32room\_000} & 240,671 & 1,831,630 & $1.1\times 10^{-13}$ & 50/50 & 71,437 & 222,600 \\
+\texttt{64room\_000} & 246,178 & 1,922,374 & $1.1\times 10^{-13}$ & 50/50 & 110,466 & 239,100 \\
+\texttt{random512-10-0} & 235,900 & 1,532,572 & $1.1\times 10^{-13}$ & 50/50 & 37,228 & 223,510 \\
+\texttt{random512-20-0} & 209,281 & 1,097,868 & $1.1\times 10^{-13}$ & 50/50 & 54,303 & 202,877 \\
+\texttt{random512-30-0} & 180,136 & 759,606 & $1.1\times 10^{-13}$ & 50/50 & 63,842 & 176,618 \\
+\texttt{random512-40-0} & 104,950 & 365,104 & $1.1\times 10^{-13}$ & 50/50 & 97,151 & 103,934 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.3em}\raggedright\footnotesize *Đối chiếu với dung sai tương đối $5\times 10^{-6}\cdot c_{\mathrm{ref}} + 10^{-9}$ do tệp \texttt{.scen} chỉ lưu 6 chữ số có nghĩa.
+\end{table}
+
+Trên các truy vấn dài, heuristic Octile giúp \texttt{A*} mở rộng ít đỉnh hơn Dijkstra khoảng $2.2$ lần (\texttt{8room\_000}, \texttt{64room\_000}) đến $6.0$ lần (\texttt{random512-10-0}). Ở bản đồ nhiều vật cản nhất (\texttt{random512-40-0}), chênh lệch chỉ còn khoảng $1.07$ lần vì đường thật phải vòng nhiều nên Octile kém sát hơn. Hình~\ref{fig:astar-vs-dijkstra} cho thấy rõ vùng đỉnh đã mở rộng của Dijkstra và \texttt{A*} trên một truy vấn dài của \texttt{random512-10-0.map}: \texttt{A*} mở rộng ít hơn $6.59$ lần nhưng vẫn ra đúng cùng chi phí $668.19$.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{images/fig2_astar_vs_dijkstra.png}{%
+  \includegraphics[width=0.98\textwidth]{fig2_astar_vs_dijkstra.png}%
+}{%
+  \fbox{\parbox{0.82\textwidth}{\centering\small\textit{[Chưa tải ảnh \texttt{images/fig2\_astar\_vs\_dijkstra.png} lên Overleaf --- xem tệp nguồn \texttt{theory/figures/fig2\_astar\_vs\_dijkstra.png}]}}}%
+}
+\caption{So sánh vùng đỉnh đã mở rộng (\texttt{CLOSED}) và đường đi tối ưu của Dijkstra ($h = 0$, $233{,}564$ đỉnh) so với \texttt{A*} (Octile, $35{,}443$ đỉnh) trên \texttt{random512-10-0.map} từ $(44,19)$ tới $(436,509)$.}
+\label{fig:astar-vs-dijkstra}
+\end{figure}
+
+\section{Độ phức tạp và giới hạn của Theta*}
+\label{sec:theta-theory}
+
+\subsection{Tính đầy đủ và mức tối ưu tham chiếu}
+\textbf{Tính đầy đủ.} Trên đồ thị lưới hữu hạn, \texttt{Theta*} là thuật toán \textbf{đầy đủ} (\textit{complete}). Khi mở rộng một đỉnh $u$, mọi láng giềng chưa đóng $v$ đều đi qua \texttt{\_update\_vertex}. Nếu $g[v] = \infty$ thì phép so sánh ở dòng~8 (Hình~\ref{fig:theta-pseudo}) luôn đúng, nên một trong hai nhánh (Path 1 hoặc Path 2) gán được giá trị hữu hạn và $v$ được đưa vào \texttt{OPEN}. Lặp lại đến khi \texttt{OPEN} rỗng thì mọi đỉnh liên thông với $s$ qua các bước lưới đều được sinh ra, kể cả $t$. Mọi cạnh của đường trả về hoặc là bước lưới hợp lệ, hoặc là đoạn đã qua \texttt{has\_line\_of\_sight}, nên đường đi không xuyên tường theo mô hình LOS.
+
+\textbf{Không tối ưu tuyệt đối.} Basic \texttt{Theta*} là thuật toán heuristic \textit{any-angle}: đường trả về thường ngắn hơn \texttt{A*} nhưng không bảo đảm ngắn nhất \cite{nash2007theta,daniel2010theta}. Để đo khoảng cách tới tối ưu, báo cáo dùng mốc sau.
+
+\textbf{Mức tối ưu tham chiếu.} Gọi \textit{đồ thị tầm nhìn} $G_{\mathrm{vis}}$ là đồ thị có hướng có đỉnh là tâm các ô tự do và cung $(a,b)$ khi $\mathrm{LOS}(a,b)$ đúng, với trọng số là khoảng cách Euclid. Cung phải có hướng vì kiểm tra LOS bằng Bresenham không đối xứng (Chương~\ref{ch:algorithms}). Đường ngắn nhất trên $G_{\mathrm{vis}}$, tìm bằng Dijkstra, là tối ưu theo mô hình LOS của chương trình. Mọi cạnh của đường \texttt{Theta*} là một cung của $G_{\mathrm{vis}}$, nên $C_{\mathrm{Theta*}} \ge C^*_{\mathrm{vis}}$. Mốc này không phải đường ngắn nhất trong mặt phẳng liên tục: đường liên tục có thể rẽ tại góc ô thay vì tại tâm ô.
+
+\subsection{Độ phức tạp của Bresenham và Theta*}
+\textbf{Độ phức tạp thời gian và bộ nhớ.} Ký hiệu $L_{\max}$ là số bước Bresenham tối đa của một lần kiểm tra LOS ($L_{\max} \le \max(H, W)$). Mỗi lần xét cạnh của \texttt{Theta*} thực hiện tối đa một phép gọi \texttt{has\_line\_of\_sight} tốn $O(L_{\max})$, do đó với $O(|E|)$ lần giãn cạnh, tổng thời gian trường hợp xấu nhất là:
+\begin{equation}
+  T_{\mathrm{Theta*}} = O\bigl(L_{\max} \cdot |E| + |E|\log|V|\bigr).
+  \label{eq:thetacomplexity}
+\end{equation}
+Trên lưới vuông $n \times n$ ($|V| \le n^2$, $|E| \le 4|V|$, $L_{\max} = n$), cận xấu nhất của số hạng LOS là $O(|V|^{1.5})$, tức độ dốc $\log\text{--}\log$ lý thuyết có thể lên tới $1.5$. Bộ nhớ phụ vẫn là $O(|V|)$ vì Bresenham chỉ dùng $O(1)$ biến cục bộ.
+
+\textbf{Đối chiếu với đo đạc.} Cận $1.5$ là cận xấu nhất. Trong thí nghiệm scaling của Chương~\ref{ch:experiments}, độ dốc đo được của \texttt{Theta*} là $1.065$, gần với \texttt{A*} ($1.097$) (Bảng~\ref{tab:m4-slopes}). Một giải thích hợp lý (chưa đo riêng) là trên lưới có vật cản, phần lớn phép LOS thoát sớm ở ô bị chặn đầu tiên hoặc chỉ kiểm tra đoạn ngắn, nên số hạng $L_{\max}\cdot|E|$ chỉ nhân thêm một hằng số chứ không làm tăng bậc. Chi phí LOS vẫn thấy rõ ở hằng số: trong profiling ở Mục~\ref{sec:m4-scaling-profile}, \texttt{has\_line\_of\_sight} là hàm có self time lớn nhất của \texttt{Theta*}, và runtime median của \texttt{Theta*} cao hơn \texttt{A*} ở mọi kích thước (Bảng~\ref{tab:m4-scaling}).
+
+\subsection{Phản ví dụ hình học cho Theta*}
+\label{sec:cex}
+\textbf{Cách tìm phản ví dụ.} Phản ví dụ được tìm tự động, có cố định seed: duyệt lưới ngẫu nhiên kích thước $n = 5, 6, \dots, 10$ với mật độ vật cản $0.15$, $0.2$, $0.25$, $0.3$, mỗi mật độ 80 seed, mỗi lưới tối đa 12 cặp đầu--cuối. Một cặp được nhận khi đường \texttt{Theta*} dài hơn $C^*_{\mathrm{vis}}$ quá $2\%$, và quá trình dừng ở kích thước nhỏ nhất có kết quả. Ngay ở $n = 5$ đã có $448$ cặp thỏa điều kiện; báo cáo chọn cặp có chênh lệch lớn nhất.
+
+Hình~\ref{fig:theta-cex} trình bày phản ví dụ đó trên lưới $5 \times 5$ (hàng $0$ ở trên; tọa độ $(r, c)$ là (hàng, cột)), xuất phát tại $S = (0, 1)$, đích tại $G = (4, 2)$ và 4 ô vật cản \texttt{@}:
+
+\begin{center}
+\begin{minipage}{0.3\textwidth}
+\begin{verbatim}
+...@.
+..@..
+.....
+....@
+.@...
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.58\textwidth]{counterexample.png}
+\caption{Phản ví dụ chứng minh \texttt{Theta*} không tối ưu \textit{any-angle}: đường \texttt{Theta*} (đỏ) dài $3+\sqrt{2} \approx 4.4142$ so với đoạn thẳng tối ưu $S \to G$ (xanh, nét đứt) dài $\sqrt{17} \approx 4.1231$.}
+\label{fig:theta-cex}
+\end{figure}
+
+\textbf{So sánh độ dài chính xác:}
+\begin{itemize}
+  \item Đường đi của \texttt{Theta*}: $S(0,1) \to (2,1) \to (3,2) \to G(4,2)$, tổng độ dài $2 + \sqrt{2} + 1 = 3 + \sqrt{2} \approx \mathbf{4.4142}$.
+  \item Đường thẳng tối ưu $S \to G$: tổng độ dài $\sqrt{(4-0)^2 + (2-1)^2} = \sqrt{17} \approx \mathbf{4.1231}$.
+  \item Độ lệch (optimality gap so với tối ưu): $\mathbf{+7.06\%}$.
+\end{itemize}
+Chạy lại \texttt{ThetaStarPlanner} của nhóm trên lưới này cho đúng đường và chi phí trên.
+
+\textbf{Chứng minh đoạn $S \to G$ hợp lệ.} Đường Bresenham từ $S(0,1)$ đến $G(4,2)$ đi qua $(0,1), (1,1), (2,1), (3,2), (4,2)$ đều là ô trống; bước chéo duy nhất $(2,1) \to (3,2)$ có hai ô kề $(2,2)$ và $(3,1)$ đều trống nên $\mathrm{LOS}(S, G) = \mathrm{True}$. Về hình học liên tục, cột của đoạn thẳng tại hàng $r$ là $c(r) = 1 + r/4$: ở mép dưới ô tường $(1,2)$ ($r = 1.5$, chiếm cột $[1.5, 2.5]$), đoạn thẳng mới ở cột $1.375 < 1.5$ và không giao với bất kỳ ô tường nào khác. Như vậy đây là phản ví dụ thật cả trong không gian liên tục lẫn mô hình LOS rời rạc.
+
+\textbf{Lý do \texttt{Theta*} bỏ lỡ $S \to G$.} Cha của một đỉnh chỉ có thể là đỉnh vừa mở rộng hoặc cha của đỉnh đó. Để gán $\mathrm{parent}[G] = S$, \texttt{Theta*} phải mở rộng một láng giềng $u$ của $G$ có $\mathrm{parent}[u] = S$, sau đó mới gọi $\mathrm{LOS}(S, G)$. Với quy tắc không cắt góc, $G(4,2)$ có đúng 3 láng giềng hợp lệ là $(3,2)$, $(3,3)$ và $(4,3)$ (các ô $(3,1)$ và $(4,1)$ bị loại vì $(4,1)$ là tường). Tuy nhiên:
+\begin{itemize}
+  \item $\mathrm{LOS}(S, \cdot)$ tới cả ba láng giềng đều trả về \texttt{False}, nên cả ba nhận cha cuối cùng là $(2,1)$ thay vì $S$. Đỉnh đã đóng không đổi cha nữa, nên nếu một trong ba đỉnh này từng được mở rộng thì cha lúc đó cũng là $(2,1)$.
+  \item Chẳng hạn với $(3,2)$: đường Bresenham từ $S$ tới $(3,2)$ đi qua $(1,1)$ rồi $(2,2)$, và bước chéo $(1,1) \to (2,2)$ bị tường $(1,2)$ chặn theo quy tắc không cắt góc (về hình học liên tục, đoạn $S \to (3,2)$ chạm đúng góc $(1.5, 1.5)$ của ô tường $(1,2)$). Trong khi đó đường Bresenham từ $S$ tới $G$ lại đi qua $(2,1)$ rồi $(3,2)$. Hai đường có đích khác nhau chọn ô khác nhau, nên một đỉnh nằm ngay trên đoạn $S \to G$ vẫn có thể không được $S$ ``nhìn thấy''.
+\end{itemize}
+Vì vậy phép thử $\mathrm{LOS}(S, G)$ không bao giờ được thực hiện; nếu có, $g[G]$ đã được đặt về $\sqrt{17} < 3 + \sqrt{2}$. Chuỗi cha $G \leftarrow (3,2) \leftarrow (2,1) \leftarrow S$ cũng chính là đường \texttt{Theta*} trả về, khớp với giải thích trên.
+
+\subsection{Kiểm chứng: khoảng cách tới tối ưu đồ thị tầm nhìn}
+\label{sec:theta-vis}
+Phản ví dụ chỉ cho thấy \texttt{Theta*} có thể không tối ưu. Để biết mức lệch thường gặp, nhóm so \texttt{Theta*} và \texttt{A*} với $C^*_{\mathrm{vis}}$ trên bản đồ tự sinh nhỏ. Dựng $G_{\mathrm{vis}}$ đầy đủ tốn $O(|V|^2)$ lần kiểm tra LOS nên chỉ khả thi với lưới nhỏ, và MovingAI không cung cấp mốc này.
+
+\textbf{Thiết lập.} Hai họ bản đồ có cố định seed: lưới ngẫu nhiên mật độ $0.2$, và lưới phòng--cửa (tường cách đều, mỗi đoạn tường có một cửa rộng 2 ô). Mỗi họ có hai kích thước $16 \times 16$ và $24 \times 24$; mỗi kích thước 10 bản đồ, mỗi bản đồ 5 cặp đầu--cuối cùng thành phần liên thông, cách nhau ít nhất $n/3$ theo Octile. Tổng cộng $200$ cặp. Thí nghiệm dùng script riêng của TV2 (\texttt{run\_thetastar\_report.py}) với cùng thuật toán Bresenham, quy tắc không cắt góc và phép nới lỏng \texttt{Theta*} như mã của nhóm. Gap được tính là $100\,(C - C^*_{\mathrm{vis}})/C^*_{\mathrm{vis}}$ (\%).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Gap của \texttt{Theta*} so với tối ưu đồ thị tầm nhìn $C^*_{\mathrm{vis}}$ trên bản đồ tự sinh (50 cặp mỗi dòng); cột cuối là gap trung bình của \texttt{A*} so với cùng mốc.}
+\label{tab:theta-vis}
+\begin{tabular}{llrrrrrr}
+\toprule
+Bản đồ & $n$ & Số cặp & TB (\%) & Trung vị (\%) & Max (\%) & Số cặp gap $>0$ & TB của \texttt{A*} (\%) \\
+\midrule
+Ngẫu nhiên & 16 & 50 & 0.791 & 0.132 & 5.505 & 26 & 3.860 \\
+Ngẫu nhiên & 24 & 50 & 1.055 & 0.954 & 4.430 & 43 & 5.173 \\
+Phòng--cửa & 16 & 50 & 0.583 & 0.233 & 2.584 & 28 & 5.290 \\
+Phòng--cửa & 24 & 50 & 0.406 & 0.137 & 1.644 & 31 & 5.549 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kết quả.} Trên $200$ cặp, gap của \texttt{Theta*} có trung bình $0.709\%$, trung vị $0.404\%$ và lớn nhất $5.505\%$; $128/200$ cặp có gap dương, tức không đạt $C^*_{\mathrm{vis}}$. Với cùng mốc, \texttt{A*} có gap trung bình $4.968\%$ và $190/200$ cặp có gap dương. Như vậy \texttt{Theta*} gần mức tối ưu theo mô hình LOS hơn \texttt{A*} nhiều, nhưng không tối ưu ở phần lớn số cặp, đúng như phản ví dụ ở Mục~\ref{sec:cex}. Script cũng kiểm tra rằng không cặp nào có $C_{\mathrm{Theta*}} < C^*_{\mathrm{vis}}$, khớp với bất đẳng thức ở Mục~\ref{sec:theta-theory}.
+
+Kết quả này chỉ đại diện cho lưới nhỏ tự sinh. Trên lưới lớn, gap tới $C^*_{\mathrm{vis}}$ chưa được đo vì chi phí dựng $G_{\mathrm{vis}}$.
+
+\section{Độ phức tạp, hội tụ và No Free Lunch của ACO}
+Xét đồ thị lưới vô hướng $G=(V,E)$ với mỗi ô $u \in V$ có tối đa $d \le 8$ láng giềng. Giả sử mỗi thế hệ có $m$ con kiến, chạy qua $T$ thế hệ và giới hạn số bước mỗi con kiến là $S$.
+
+\subsection{Độ phức tạp một thế hệ và toàn bộ quá trình}
+Bảng~\ref{tab:aco-complexity} phân tích độ phức tạp thời gian của một thế hệ và toàn bộ quá trình chạy \texttt{ACOPlanner}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Độ phức tạp thời gian cho một thế hệ và toàn bộ quá trình của thuật toán ACO.}
+\label{tab:aco-complexity}
+\begin{tabular}{p{3.8cm} p{7.2cm} c}
+\toprule
+Bước thực hiện & Quy trình & Độ phức tạp thời gian \\
+\midrule
+Dựng đường đi & $m$ con kiến, mỗi con thực hiện tối đa $S$ bước lặp, mỗi bước xét tối đa $d$ láng giềng hợp lệ & $O(m \cdot S \cdot d)$ \\
+Cập nhật pheromone & Sau mỗi thế hệ, duyệt toàn bộ lưới để bay hơi với hệ số $(1 - \rho)$, bồi đắp trên đường tốt nhất và kẹp biên trên ô tự do & $O(|V|)$ \\
+Một thế hệ & & $O(m \cdot S \cdot d + |V|)$ \\
+Toàn bộ quá trình & $T$ thế hệ liên tiếp & $O\bigl(T(m \cdot S \cdot d + |V|)\bigr)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các thao tác phụ như cập nhật tập đã thăm (\texttt{set}) và quay lui trên ngăn xếp (\texttt{stack}) có chi phí $O(1)$ kỳ vọng mỗi thao tác nên không làm đổi cận thời gian. Với \texttt{HybridAStarACOPlanner}, có thêm một lượt Dijkstra ngược từ đích ở bước khởi tạo tốn $O(|E|\log|V|)$.
+
+Về bộ nhớ, ma trận pheromone $\tau$ và ma trận heuristic $\eta$ đều tốn $O(|V|)$; khi chạy tuần tự từng con kiến, ngăn xếp và tập đã thăm tối đa $O(S) \le O(|V|)$. Do đó tổng bộ nhớ là $O(|V|)$.
+
+\subsection{Kết quả hội tụ của Stützle và Dorigo}
+Trong bài báo năm 2002 \cite{stutzledorigo}, Stützle và Dorigo chứng minh tính hội tụ tiệm cận về nghiệm tối ưu toàn cục cho lớp thuật toán $\mathrm{ACO}_{gb,\tau_{\min}}$, trong đó chỉ nghiệm tốt nhất từ đầu đến hiện tại ($s^*$) được bồi đắp pheromone và nồng độ pheromone trên mọi phần tử hợp lệ luôn được chặn dưới bởi $\tau_{\min} > 0$.
+
+Gọi $P^*(t)$ là xác suất thuật toán tìm thấy nghiệm tối ưu ít nhất một lần trong $t$ thế hệ đầu tiên. Khi đó:
+\[\lim_{t \to \infty} P^*(t) = 1.\]
+
+Lập luận chính: nhờ điều kiện $\tau(v) \ge \tau_{\min} > 0$, xác suất một con kiến dựng đúng nghiệm tối ưu $s^*$ tại thế hệ $t$ luôn lớn hơn một hằng số dương $\hat{p} > 0$ (phụ thuộc vào $\tau_{\min}/\tau_{\max}$, $\eta_{\min}/\eta_{\max}$ và độ dài đường $n$):
+\[p(s^*) \ge \hat{p} = \left(\frac{\tau_{\min}^\alpha \cdot \eta_{\min}^\beta}{(n-1)\,\tau_{\max}^\alpha \cdot \eta_{\max}^\beta}\right)^n > 0.\]
+Vì vậy xác suất sau $t$ thế hệ vẫn chưa thấy $s^*$ không vượt quá $(1 - \hat{p})^t$. Khi $t \to \infty$, do $0 < 1 - \hat{p} < 1$ nên $(1 - \hat{p})^t \to 0$, suy ra $P^*(t) \ge 1 - (1 - \hat{p})^t \to 1$.
+
+Kết quả này cho thấy thuật toán không bị khóa cứng vĩnh viễn ở cực trị địa phương khi có $\tau_{\min} > 0$, nhưng \textbf{không} đưa ra cận thời gian đa thức: số thế hệ $t$ cần thiết có thể rất lớn theo kích thước bài toán. Khi chạy với ngân sách hữu hạn (như $T=6, m=4$ ở Chương 5), \texttt{ACO} vẫn dễ thất bại trên các bản đồ phòng kín.
+
+\subsection{Định lý No Free Lunch và ý nghĩa thực tiễn}
+Định lý No Free Lunch (NFL) do Wolpert và Macready công bố năm 1997 \cite{nfl} phát biểu: xét tập tất cả các hàm mục tiêu $f : \mathcal{X} \to \mathcal{Y}$ trên không gian tìm kiếm $\mathcal{X}$ và tập giá trị $\mathcal{Y}$ hữu hạn. Gọi $P(d_m^y \mid f, m, a)$ là xác suất thu được chuỗi $m$ giá trị hàm mục tiêu khác nhau $d_m^y$ khi chạy thuật toán $a$ trên hàm $f$. Với hai thuật toán tối ưu bất kỳ $a_1$ và $a_2$:
+\[\sum_{f} P(d_m^y \mid f, m, a_1) = \sum_{f} P(d_m^y \mid f, m, a_2).\]
+
+Ý nghĩa của NFL là khi lấy trung bình trên mọi bài toán (cả có cấu trúc lẫn ngẫu nhiên), không có một thuật toán nào thắng trên tất cả. Trong đề tài này, lưới 2D tĩnh MovingAI có cấu trúc khoảng cách rất rõ nên \texttt{A*} và \texttt{Theta*} thắng tuyệt đối về tốc độ và tỷ lệ thành công. Ngược lại, khi chuyển sang bài toán UAV 3D liên tục nhiều ràng buộc phi tuyến (Mục~\ref{sec:uav}), metaheuristic như \texttt{SPSO} lại phù hợp hơn vì không đòi hỏi rời rạc hóa không gian trạng thái.

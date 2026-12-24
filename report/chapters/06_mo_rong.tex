@@ -1,0 +1,184 @@
+\chapter{Các Hướng Mở Rộng}
+\label{ch:extensions}
+
+\section{Hybrid A*--ACO}
+Bản lai \textbf{Hybrid A*--ACO} (\texttt{HybridAStarACOPlanner}) kết hợp trường khoảng cách tất định có xét vật cản (tính ngược từ đích bằng thuật toán đồ thị) với cơ chế tìm kiếm quần thể và pheromone của \texttt{ACO} \cite{hybrida*aco}. Mục tiêu là giảm tình trạng kiến bị hút vào tường chữ U hoặc ngõ cụt trên các bản đồ nhiều phòng (\textit{Room}).
+
+\subsection{Động lực thiết kế và trường dẫn đường}
+Ở \texttt{ACOPlanner} thuần, heuristic $\eta(v) = 1 / (h_{\mathrm{octile}}(v, g) + 1)$ chỉ dùng khoảng cách Octile và bỏ qua hoàn toàn vật cản. Trên bản đồ \textit{Room}, nhiều ô nằm gần đích theo đường chim bay nhưng thực tế lại bị ngăn bởi vách tường, làm kiến dễ rẽ sai hướng và kẹt ngõ cụt.
+
+Để khắc phục, \texttt{HybridAStarACOPlanner} kế thừa \texttt{ACOPlanner} và chỉ ghi đè phương thức \texttt{\_compute\_heuristic\_visibility(goal)}: thuật toán chạy một lượt \textbf{Dijkstra ngược từ ô đích $g$} trên đồ thị lưới $G = (V, E)$ (cùng quy tắc 8 hướng không cắt góc) để tính khoảng cách ngắn nhất thực tế $D^*(v, g)$ có xét vật cản cho mọi ô tự do $v$:
+\begin{equation}
+  \eta^{\mathrm{hybrid}}(v) = \begin{cases}
+    \dfrac{1}{D^*(v, g) + 1}, & \text{nếu } D^*(v, g) < \infty, \\[6pt]
+    0, & \text{nếu } v \text{ là vật cản hoặc không tới được } g.
+  \end{cases}
+\end{equation}
+Toàn bộ phần khởi tạo pheromone đồng nhất ($\tau_0 = \tau_{\max}$ trên ô tự do), quy tắc chuyển trạng thái ACS ($q_0$), quay lui và cập nhật MMAS đều được giữ nguyên như \texttt{ACOPlanner}. *(Lưu ý: hướng khởi tạo pheromone không đồng nhất dọc đường $A^*$ được nêu trong một số nghiên cứu \cite{hybrida*aco} nhưng không được áp dụng trong bản hiện thực cuối cùng của nhóm để tránh thiên lệch sớm và dễ cô lập tác động của trường heuristic dẫn đường.)*
+
+\subsection{Hiện thực và cơ chế bật/tắt guidance}
+Trong hiện thực tại \texttt{src/planners/aco.py}, việc bật/tắt dẫn đường được thực hiện trực tiếp bằng cách chuyển đổi giữa hai lớp cùng giao diện \texttt{BasePlanner}:
+\begin{itemize}
+    \item \textbf{\texttt{ACOPlanner} (khóa CLI \texttt{aco}):} không dùng dẫn đường vật cản ($\eta$ tính theo khoảng cách Octile).
+    \item \textbf{\texttt{HybridAStarACOPlanner} (khóa CLI \texttt{hybrid\_aco}):} kích hoạt lượt Dijkstra ngược từ đích để sinh $\eta^{\mathrm{hybrid}}$ trước khi chạy vòng lặp $T$ thế hệ.
+\end{itemize}
+
+Để so sánh công bằng với \texttt{ACO} thuần trong Chương 5: cả hai chạy trên cùng tập bản đồ, cùng danh sách hạt giống (\texttt{seed} 42--71), cùng siêu tham số ($\alpha=1, \beta=4, \rho=0.3, q_0=0.2, \tau_{\min}=0.01, \tau_{\max}=10$), cùng ngân sách 4 kiến $\times$ 6 vòng (24 lượt dựng đường kiến), và \textbf{thời gian chạy của \texttt{HybridAStarACOPlanner} đã tính gộp toàn bộ bước Dijkstra ngược tiền xử lý}.
+
+\subsection{Kiểm chứng và đánh giá sau tích hợp}
+Kiểm thử đơn vị \texttt{test\_hybrid\_aco\_uses\_obstacle\_aware\_distances} trong \texttt{tests/test\_core.py} xác nhận $\eta^{\mathrm{hybrid}} = 0$ trên ô vật cản, bằng $1.0$ tại đích và dương trên các ô tự do liên thông.
+
+Kết quả benchmark chính thức ở Chương 5 (Bảng~\ref{tab:benchmark-results}, 300 lượt test mỗi họ) cho thấy:
+\begin{itemize}
+    \item Trên họ bản đồ nhiều phòng (\textbf{\textit{Room}}): tỷ lệ thành công tăng từ \textbf{44.67\%} (\texttt{ACO}) lên \textbf{55.33\%} (\texttt{Hybrid}), tức cải thiện hơn 10 điểm phần trăm khi có thêm dẫn đường tránh tường.
+    \item Trên họ bản đồ vật cản ngẫu nhiên (\textbf{\textit{Random}}): tỷ lệ thành công xấp xỉ nhau (\textbf{52.00\%} so với \textbf{52.33\%}), còn median gap trên các lượt thành công giảm từ $56.34\%$ xuống $48.02\%$.
+    \item \textbf{Đánh đổi về thời gian:} do phải chạy thêm lượt Dijkstra ngược trên toàn lưới ở mỗi lần gọi, median runtime của \texttt{Hybrid} cao hơn \texttt{ACO} thuần (\textbf{512.27 ms} so với \textbf{214.40 ms} trên \textit{Room}; \textbf{536.08 ms} so với \textbf{263.43 ms} trên \textit{Random}; khác biệt có ý nghĩa thống kê trên \textit{Random} với $p_{\mathrm{Holm}} < 0.05$).
+\end{itemize}
+Như vậy, dẫn đường tránh tường giúp kiến thoát phòng kín tốt hơn trên cấu trúc \textit{Room}, nhưng vẫn không thể cạnh tranh về tốc độ lẫn tỷ lệ thành công ($100\%$) với \texttt{A*} hoặc \texttt{Theta*} trên lưới 2D tĩnh.
+
+\section{Hoạch định quỹ đạo UAV 3D trên DEM bằng SPSO}
+\label{sec:uav}
+
+\subsection{Môi trường DEM và các ràng buộc}
+Phần mở rộng này sử dụng biểu diễn vector tọa độ cầu và tìm kiếm bầy đàn lấy cảm hứng từ thuật toán \textbf{SPSO} (\textit{Spherical Vector-based Particle Swarm Optimization}) \cite{phung2021,reference}. Mã nguồn Python được tự hiện thực trên giao diện chung \texttt{BasePlanner}, \texttt{Terrain3DEnv} (\texttt{src/env/terrain\_3d.py}) và \texttt{PlanResult} của nhóm. Thực nghiệm sử dụng các bản đồ độ cao địa hình (DEM) nhân tạo có cố định hạt giống (\textit{seed}); đây là đánh giá biến thể do nhóm hiện thực, chưa tái lập trực tiếp bộ DEM thực của bài báo gốc.
+
+\textbf{Đầu vào và đầu ra.} Đầu vào gồm ma trận độ cao DEM $Z$, độ phân giải lưới $r$, hai điểm đầu/cuối $s, g \in \mathbb{R}^3$, dải độ cao an toàn tương đối $[h_{\min}, h_{\max}]$, tập các vùng cấm bay hình trụ $\{(c_k, R_k)\}$ và cấu hình SPSO. Địa hình DEM được nội suy song tuyến tính với chỉ số ma trận $[y/r, x/r]$; ký hiệu $z$ là độ cao tuyệt đối và $h(x,y,z) = z - Z(x,y)$ là độ cao tương đối so với mặt đất. Đầu ra thành công là đường gấp khúc khả thi $P = (s, p_1, \dots, p_N, g)$, giá trị hàm mục tiêu và thống kê tìm kiếm. Nếu hết ngân sách mà chưa tìm được đường khả thi, thuật toán trả về trạng thái thất bại, đường đi rỗng và chi phí $+\infty$.
+
+\textbf{Ràng buộc hình học cứng.} Với mỗi vùng cấm hình trụ tâm $c_k$, bán kính $R_k$, mã nguồn sử dụng bán kính nới bảo thủ $C_k = R_k + D$ (trong đó $D$ là khoảng nới kích thước UAV). Trụ có thể có trần độ cao tuyệt đối hoặc kéo dài vô hạn. Gọi $d_{ik}$ là khoảng cách nhỏ nhất từ tâm $c_k$ tới hình chiếu XY của phần đoạn bay nằm dưới trần trụ; mọi đoạn có $d_{ik} \le C_k$ đều bị loại. Ngoài ra, tính khả thi được kiểm tra trực tiếp trên \textbf{toàn bộ} các đoạn bay (kể cả đoạn cuối từ $p_N$ tới đích $g$), gồm:
+\begin{itemize}
+  \item Nằm trong miền XY của bản đồ DEM;
+  \item Độ cao tương đối thỏa mãn $h_{\min} \le h \le h_{\max}$ trên toàn bộ đoạn (cắt đoạn tại các biên ô lưới để xét cực trị bậc hai bên trong từng ô DEM nội suy);
+  \item Không vi phạm bất kỳ vùng cấm hình trụ nào ($d_{ik} > C_k$);
+  \item Góc leo/hạ tuyệt đối $|\psi| \le 45^\circ$, góc đổi hướng ngang $|\Delta\phi| \le 45^\circ$ và độ lệch góc leo giữa hai đoạn liên tiếp $|\Delta\alpha| \le 45^\circ$.
+\end{itemize}
+Các đoạn có hình chiếu XY bằng $0$ bị loại (ngoại trừ trường hợp truy vấn đứng yên $s = g$).
+
+\subsection{Biểu diễn tọa độ cầu và cập nhật SPSO}
+Mỗi hạt trong bầy đàn mã hóa $N$ đoạn bay dưới dạng $3N$ biến cầu $(\rho_i, \psi_i, \phi_i)$, với $\psi_i$ là góc nâng đo từ mặt phẳng XY và $\phi_i$ là góc phương vị đo từ trục $+X$. Bắt đầu từ $p_0 = s$, các điểm trung gian được dựng lại theo:
+\begin{equation}
+  p_i = p_{i-1} + \rho_i\bigl(\cos\psi_i\cos\phi_i,\;\cos\psi_i\sin\phi_i,\;\sin\psi_i\bigr), \qquad i = 1, \dots, N,
+\end{equation}
+và điểm đích $g$ được nối cố định sau $p_N$. Miền tìm kiếm đặt $10^{-6} \le \rho_i \le 2\lVert g - s \rVert / N$, góc phương vị chặn quanh hướng $s \to g$, và góc nâng bị chặn trong ngưỡng leo/hạ.
+
+Vận tốc và vị trí được cập nhật trực tiếp trong không gian tọa độ cầu:
+\begin{align}
+  V^{t+1} &= w_t V^t + c_1 r_1 \cdot (P_{\mathrm{best}} - X^t) + c_2 r_2 \cdot (G_{\mathrm{best}} - X^t), \\
+  X^{t+1} &= \operatorname{clip}(X^t + V^{t+1}),
+\end{align}
+trong đó $r_1, r_2$ sinh độc lập theo từng phần tử bằng \texttt{numpy.random.default\_rng(seed)} (phép nhân trong công thức được thực hiện theo từng phần tử); vận tốc được giới hạn theo độ rộng miền biến và phản hướng khi vượt biên.
+
+\textbf{Xử lý hạt chưa khả thi.} Nếu toàn bộ đàn ban đầu đều chưa hợp lệ và ta chỉ gán $F = \infty$, thuật toán sẽ không biết hạt nào ``gần hợp lệ'' hơn để hướng về. Vì vậy nhóm so sánh các hạt theo hai mức: mức một là tổng mức vi phạm chuẩn hóa $v$ (từ biên XY, độ cao, vùng trụ và góc), mức hai mới là $F$. Hạt hợp lệ luôn có $v = 0$ nên luôn thắng hạt chưa hợp lệ ($v > 0$). Giữa các hạt chưa hợp lệ, tổng chi phí hình học hữu hạn được dùng để phá hòa. Biến $v$ chỉ phục vụ bước tìm kiếm, không báo cáo làm mục tiêu của nghiệm hợp lệ.
+
+\textbf{Quy trình thuật toán:}
+\begin{enumerate}
+  \item Khởi tạo $M$ hạt với vận tốc $0$: một nửa sinh đều trong miền cầu, nửa còn lại sinh thành các cung lệch ngẫu nhiên quanh đoạn thẳng $s \to g$ (có kèm đường thẳng). Cách khởi tạo này được kiểm chứng bằng ablation ở bên dưới.
+  \item Đánh giá từng hạt theo cặp $(v, F)$ để lập $P_{\mathrm{best}}$ và $G_{\mathrm{best}}$.
+  \item Lặp đúng $I$ vòng: cập nhật vận tốc và vị trí, đổi sang tọa độ Đề-các, đánh giá và chỉ cập nhật $P_{\mathrm{best}}, G_{\mathrm{best}}$ khi kết quả tốt hơn.
+  \item Trả về $G_{\mathrm{best}}$ nếu hợp lệ; ngược lại báo thất bại (không lặp vô hạn).
+\end{enumerate}
+Sau khi có một nghiệm khả thi, chi phí của $G_{\mathrm{best}}$ luôn không tăng qua các vòng lặp. Tổng ngân sách đánh giá được giữ cố định là $M(I + 1)$.
+
+\textbf{Độ phức tạp.} Gọi $H \times W$ là kích thước DEM, $K$ là số vùng trụ và $L$ là tổng số khoảng ô mà một đường ứng viên đi qua ($L = O(N(H + W))$ trong trường hợp xấu nhất). Một lần đánh giá hàm mục tiêu tốn $O(L\log(H+W) + NK + N)$. Toàn bộ quá trình tìm kiếm tốn:
+\begin{equation}
+  T_{\mathrm{SPSO}} = O\Bigl(M(I+1)\bigl[L\log(H+W) + NK + N\bigr] + IMN\Bigr),
+\end{equation}
+và bộ nhớ là $O(HW + MN + L + I)$.
+
+\subsection{Hàm mục tiêu đa thành phần}
+Với các vector đoạn $v_i = p_{i+1} - p_i$, thuật toán tối thiểu hóa hàm chi phí đa thành phần:
+\begin{equation}
+  F(P) = 5 F_1 + 100 F_2 + 10 F_3 + F_4,
+\end{equation}
+trong đó:
+\begin{itemize}
+  \item \textbf{Độ dài đường bay ($F_1$):} $F_1 = \sum_i \lVert v_i \rVert_2$.
+  \item \textbf{Rủi ro vùng cấm ($F_2$):} $F_2 = \sum_{i,k} T_k(d_{ik})$, với $S$ là bề rộng vành nguy hiểm:
+  \[
+    T_k(d) = \begin{cases}
+      \infty, & d \le C_k, \\
+      C_k + S - d, & C_k < d \le C_k + S, \\
+      0, & d > C_k + S.
+    \end{cases}
+  \]
+  \item \textbf{Độ lệch độ cao an toàn ($F_3$):} $F_3 = \sum_{p \in P} \left|h(p) - \frac{h_{\min}+h_{\max}}{2}\right|$ (tính cả hai đầu mút).
+  \item \textbf{Độ trơn quỹ đạo ($F_4$):} gọi $\theta_i$ là góc giữa hình chiếu XY của hai đoạn liên tiếp và $\alpha_i = \operatorname{atan2}(v_{iz}, \lVert v_{i,xy} \rVert_2)$, ta có $F_4 = \sum_i \theta_i + \sum_i |\alpha_{i+1} - \alpha_i|$ (radian).
+\end{itemize}
+Mọi vi phạm ràng buộc cứng đều trả $F = \infty$ ngay cả khi trọng số tương ứng bằng $0$. Vì mọi thành phần không âm, ta có cận dưới yếu $F(P) \ge 5\lVert g - s \rVert_2$. So với bài báo gốc và mã MATLAB tham khảo \cite{phung2021,reference}, bản Python của nhóm chuẩn hóa góc nâng đo từ mặt XY, dùng độ cao tuyệt đối, kiểm tra đoạn liên tục trên DEM nội suy, không kẹp waypoint Đề-các vào biên và áp đặt giới hạn góc cứng (đặc tả chi tiết trong \texttt{docs/spso-model.md}).
+
+\subsection{Kết quả 30 lần chạy và trực quan 3D}
+Thực nghiệm sử dụng DEM kích thước $80 \times 80$ sinh từ 8 đồi Gaussian, tách biệt tập \textit{tuning} (terrain seed $901, 902$; optimizer seed $1000\text{--}1004$) và tập \textit{test} (terrain seed $101, 102, 103$; optimizer seed $0\text{--}29$). Mỗi terrain có 2 vùng trụ vô hạn; điểm đầu/cuối ở $10\%$ và $90\%$ miền XY với độ cao tương đối $55$; các tham số môi trường $h_{\min}=10$, $h_{\max}=100$, $D=1$, $S=4$.
+
+Cấu hình \textit{baseline} đặt $M=20$, $I=60$, $N=6$, $c_1=c_2=1.494$, $w=0.729$ (ngân sách cố định $20(60+1) = 1{,}220$ đánh giá/lần chạy). Hai biến thể ablation ghép cặp cùng seed gồm: \texttt{uniform\_init} (bỏ khởi tạo hỗn hợp, sinh đều hoàn toàn) và \texttt{low\_inertia} (giảm quán tính $w$ từ $0.729$ xuống $0.4$).
+
+\textbf{Kết quả 270 lượt test.} Cả $270/270$ lượt đều khả thi ($0$ thất bại). Bảng~\ref{tab:spso-summary} tóm tắt kết quả thực đo (trích từ \texttt{results/spso\_3d/test/summary.tex}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả SPSO-3D trên tập test (30 lần/terrain/cấu hình; IQR là độ rộng khoảng tứ phân vị; thời gian là median tính bằng giây).}
+\label{tab:spso-summary}
+\begin{tabular}{llrrrr}
+\toprule
+Terrain & Variant & Success & Median $F$ & IQR $F$ & Time (s) \\
+\midrule
+101 & \texttt{baseline} & 30/30 & 509.51 & 21.68 & 1.21 \\
+101 & \texttt{uniform\_init} & 30/30 & 504.18 & 158.66 & 1.23 \\
+101 & \texttt{low\_inertia} & 30/30 & 517.68 & 31.57 & 1.22 \\
+102 & \texttt{baseline} & 30/30 & 581.88 & 17.80 & 1.21 \\
+102 & \texttt{uniform\_init} & 30/30 & 580.25 & 33.30 & 1.17 \\
+102 & \texttt{low\_inertia} & 30/30 & 596.06 & 35.53 & 1.21 \\
+103 & \texttt{baseline} & 30/30 & 531.20 & 23.89 & 1.21 \\
+103 & \texttt{uniform\_init} & 30/30 & 544.59 & 73.36 & 1.22 \\
+103 & \texttt{low\_inertia} & 30/30 & 541.15 & 29.66 & 1.18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kiểm định ablation và độ nhạy.} Sử dụng kiểm định Wilcoxon signed-rank hai phía ghép cặp theo optimizer seed, hiệu chỉnh Holm ($p_H$) trên toàn bộ 6 phép so sánh (Bảng~\ref{tab:spso-ablation}). Có $3/6$ so sánh đạt $p_H < 0.05$; nổi bật là \texttt{uniform\_init} làm tăng mạnh độ phân tán IQR trên terrain 101 ($158.66$ so với $21.68$) và 103 ($73.36$ so với $23.89$), còn \texttt{low\_inertia} cho chi phí cao hơn có ý nghĩa thống kê trên terrain 101 và 102.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kiểm định Wilcoxon--Holm cho hiệu $F_{\mathrm{baseline}} - F_{\mathrm{variant}}$ (giá trị âm nghiêng về \texttt{baseline}).}
+\label{tab:spso-ablation}
+\begin{tabular}{llrrr}
+\toprule
+Terrain & Variant & Cặp & Median hiệu $F$ & $p_H$ \\
+\midrule
+101 & \texttt{uniform\_init} & 30 & $-9.66$ & 0.2522 \\
+101 & \texttt{low\_inertia} & 30 & $-15.89$ & 0.0142 \\
+102 & \texttt{uniform\_init} & 30 & $7.81$ & 0.3285 \\
+102 & \texttt{low\_inertia} & 30 & $-10.86$ & 0.0233 \\
+103 & \texttt{uniform\_init} & 30 & $-18.98$ & 0.0452 \\
+103 & \texttt{low\_inertia} & 30 & $-6.36$ & 0.3038 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Môi trường đo:} CPU Intel(R) Core(TM) Ultra 5 225U, Python 3.10.12 (NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.9, PyYAML 6.0.4, pytest 9.2.0), chạy tuần tự. Đỉnh cấp phát Python (\texttt{tracemalloc}) có median khoảng $0.065$~MiB (không phải RSS toàn tiến trình); thời gian thực thi chịu chi phí theo dõi của \texttt{tracemalloc}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{spso_convergence.png}
+\caption{Median và dải IQR của chi phí nghiệm tốt nhất hiện tại qua các vòng lặp SPSO-3D.}
+\label{fig:spso-conv}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{spso_top_views.png}
+\caption{Hình chiếu XY của quỹ đạo \texttt{baseline} gần median nhất trên ba terrain test (đường đỏ: vùng cấm nới rộng; vòng nét đứt: biên vùng nguy hiểm).}
+\label{fig:spso-top}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{spso_path_101.png}
+\caption{Quỹ đạo UAV 3D đại diện trên terrain 101 né địa hình đồi Gaussian và hai vùng cấm hình trụ.}
+\label{fig:spso-path101}
+\end{figure}
+
+\subsection{Thảo luận phạm vi ứng dụng}
+So với bài toán P1 trên lưới 2D tĩnh, bài toán hoạch định UAV 3D trên DEM có không gian liên tục, hàm mục tiêu phi tuyến ghép cặp (do $F_4$) và nhiều ràng buộc cứng về độ cao, vùng đe dọa và góc bay. Nếu mở rộng \texttt{A*} sang không gian 3D có ràng buộc góc rẽ/góc leo, không gian trạng thái phải bổ sung thêm các chiều rời rạc cho độ cao và góc hướng, khiến số trạng thái tăng theo tích các mức phân giải và dễ bùng nổ bộ nhớ.
+
+Ngược lại, \texttt{SPSO} làm việc thẳng trên miền liên tục nên gộp cả bốn tiêu chí và kiểm tra va chạm trên mặt DEM nội suy khá tự nhiên. Tuy vậy, \texttt{SPSO} không chứng minh được tính tối ưu hay đầy đủ, và kết quả trên 3 địa hình nhân tạo cũng không thể suy rộng cho mọi bài toán UAV thực tế. Điều này khá phù hợp với ý của định lý No Free Lunch \cite{nfl}: nên chọn thuật toán theo đúng cấu trúc bài toán đang giải thay vì kỳ vọng một thuật toán tốt nhất cho mọi trường hợp.

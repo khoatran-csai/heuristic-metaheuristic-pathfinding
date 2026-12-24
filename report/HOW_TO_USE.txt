@@ -1,0 +1,21 @@
+HƯỚNG DẪN NGẮN
+
+1. Upload toàn bộ nội dung dự án hoặc import trực tiếp file ZIP vào trình soạn LaTeX.
+2. Chọn main.tex làm Main document; dùng pdfLaTeX (UTF-8). XeLaTeX cũng được hỗ trợ.
+3. Sửa thông tin bìa trong thong_tin_nhom.tex: môn học, giảng viên, nhóm, họ tên và thời gian.
+4. Phần Member 4 nằm trong chapters/05_thuc_nghiem_member4.tex.
+5. Các chương còn lại là sườn theo PLAN (2).pdf; nội dung màu xám đánh dấu phần cần bổ sung.
+6. Các ảnh thực nghiệm và logo được đặt trong images/; đường dẫn đã nối sẵn.
+7. Biên dịch lại khi cập nhật mục lục, bảng hoặc hình.
+
+Sườn gồm: 1 Giới thiệu; 2 Mô hình bài toán; 3 Thuật toán; 4 Phân tích lý thuyết;
+5 Thực nghiệm (TV4); 6 Mở rộng; 7 Kết luận; tài liệu tham khảo và các phụ lục.
+
+Nội dung Member 4 dựa trên bản đã rút gọn của bạn. Đã sửa cách gọi họ bản đồ,
+bổ sung kết quả profiling đã đo và những giải thích ngắn về Hybrid/CI/bộ nhớ/ablation.
+Phản ví dụ Theta* để sườn cho TV2 tại Chương 4; không chèn lại ví dụ tự tạo trước đây.
+GA là tùy chọn theo plan và không được đưa vào kết quả hiện có.
+
+Định dạng giữ từ mẫu: report A4 12pt, lề 2.5 cm, giãn dòng 1.2, khoảng cách đoạn,
+kiểu tiêu đề chương, màu liên kết, bìa có logo, mục lục và danh sách hình/bảng.
+Nội dung và hình minh họa IMDB của báo cáo tham khảo đã được thay khỏi dự án.

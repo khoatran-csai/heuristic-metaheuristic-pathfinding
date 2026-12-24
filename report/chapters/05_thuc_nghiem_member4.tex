@@ -1,0 +1,438 @@
+% Member 4 content, based on the user's revised draft and saved measurements.
+\chapter{Thực Nghiệm và Phân Tích}
+\label{ch:experiments}
+\section{Thiết kế thực nghiệm}
+\subsection{Dữ liệu và benchmark MovingAI}
+Thực nghiệm sử dụng dữ liệu tìm đường trên lưới của Moving AI Lab, gồm hai họ bản đồ Room và Random. Room có cấu trúc phòng và cửa nối, trong khi Random phân bố vật cản ngẫu nhiên; hai họ bản đồ cho phép quan sát hành vi thuật toán trong các cấu trúc không gian khác nhau. Nguồn dữ liệu là bộ benchmark do Sturtevant công bố năm 2012.\footnote{Trang dữ liệu và thông tin trích dẫn: \url{https://www.movingai.com/benchmarks/grids.html}.} Bảng~\ref{tab:m4-maps} liệt kê các bản đồ thực sự được chọn.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Các bản đồ nguồn và số instance được chọn sau khi lọc.}
+\label{tab:m4-maps}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcrr}
+\toprule
+Họ & Bản đồ & Kích thước & Tuning & Test \\
+\midrule
+Room & \texttt{8room\_000.map} & $512\times512$ & 1 & 5 \\
+Room & \texttt{16room\_000.map} & $512\times512$ & 0 & 2 \\
+Room & \texttt{32room\_000.map} & $512\times512$ & 0 & 1 \\
+Room & \texttt{64room\_000.map} & $512\times512$ & 1 & 2 \\
+Random & \texttt{random512-10-0.map} & $512\times512$ & 1 & 4 \\
+Random & \texttt{random512-20-0.map} & $512\times512$ & 0 & 2 \\
+Random & \texttt{random512-30-0.map} & $512\times512$ & 1 & 1 \\
+Random & \texttt{random512-40-0.map} & $512\times512$ & 0 & 3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+Mỗi bản đồ  có kích thước $512\times512$, nhưng benchmark chính chạy trên các vùng cắt quanh cặp start--goal, với lề 4 ô và giới hạn mỗi chiều không quá 128 ô. Cả 24 lưới đã lưu (gồm tuning và test) đều có kích thước $128\times128$. Vì vậy, kết quả benchmark chính phản ánh các bài toán trích từ MovingAI, không phải việc giải toàn bộ bản đồ $512\times512$. Phần scaling sử dụng dữ liệu tổng hợp riêng và được trình bày tách biệt.
+
+Các scenario được đọc từ tệp \texttt{.scen}; tọa độ $(x,y)$ được chuyển sang quy ước $(\text{row},\text{column})$ của chương trình. Độ dài tham chiếu của MovingAI thuộc mô hình lưới với bước ngang/dọc dài 1 và bước chéo dài $\sqrt2$.\footnote{Định dạng bản đồ và scenario: \url{https://www.movingai.com/benchmarks/formats.html}.} Bộ lọc chỉ nhận cặp có hai đầu mút khác nhau, nằm trên ô tự do, độ dài tham chiếu không quá 100 và vẫn có đường nối sau khi cắt. Các trường hợp không thể chứa đồng thời hai đầu mút trong giới hạn kích thước bị loại; bước kiểm tra liên thông sau khi cắt dùng các thành phần liên thông 4 hướng.
+
+Trong từng tệp scenario của mỗi bản đồ, chương trình chia scenario theo chỉ số gốc đếm từ 0: chỉ số chẵn dành cho tuning, chỉ số lẻ dành cho test. Trong mỗi họ, các scenario hợp lệ của từng tập được gộp, sắp theo độ dài tham chiếu rồi lấy phân bố đều theo danh sách. Kết quả gồm 2 instance tuning và 10 instance test cho mỗi họ: tổng cộng 4 instance tuning và 20 instance test. Khoảng độ dài tham chiếu của tập test là $[4,99.6690]$ với Room và $[4,99.9706]$ với Random.
+
+\subsection{Thiết lập chạy và tham số}
+
+Môi trường dùng Python 3.12.14 (64 bit), NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 và Matplotlib 3.11.2.
+
+A$^*$ chạy trên lưới 8 hướng, dùng heuristic Octile và không cho phép cắt góc qua vật cản. Theta$^*$ dùng heuristic Euclid và phép kiểm tra line-of-sight (LOS) dựa trên Bresenham. Cả hai đều tắt lưu danh sách đỉnh đã thăm. ACO dùng heuristic Octile và có quay lui khi gặp ngõ cụt. Hybrid tính trường khoảng cách bằng Dijkstra từ goal, có xét vật cản, rồi dùng trường này để dẫn đường cho kiến. ACO và Hybrid chạy cùng chi phí và cùng seed trên mỗi instance. Thời gian của Hybrid có tính cả bước tạo trường khoảng cách.
+
+\begin{table}[H]
+\centering
+\caption{Không gian tham số đã khảo sát trên tập tuning.}
+\label{tab:aco-parameters}
+\begin{tabular}{lll}
+\toprule
+Tham số & Giá trị khảo sát & Ý nghĩa \\
+\midrule
+$\alpha$ & $\{0.5,1.0,2.0\}$ & Trọng số pheromone \\
+$\beta$ & $\{1.0,2.0,4.0\}$ & Trọng số heuristic \\
+$\rho$ & $\{0.05,0.1,0.3\}$ & Tỷ lệ bay hơi pheromone \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cấu hình được chọn từ kết quả tuning là $\alpha=1$, $\beta=4$ và $\rho=0.3$. Các tham số còn lại giữ cố định: 4 kiến, 6 vòng lặp, tối đa 128 bước cho mỗi đường kiến, $q_0=0.2$, $\tau_{\min}=0.01$ và $\tau_{\max}=10$. Mỗi lần chạy ACO/Hybrid có ngân sách 24 lần dựng/đánh giá đường kiến.
+
+Seed cơ sở là 42. Benchmark ACO/Hybrid dùng 30 seed liên tiếp $42,\ldots,71$ trên mỗi instance; tuning dùng ba seed $42,43,44$. Các thuật toán xác định chạy một lần cho mỗi instance. Các tác vụ được thực hiện tuần tự trong một tiến trình worker tách biệt, tái sử dụng giữa các lần chạy; ngưỡng chờ khởi động worker là 60 giây và ngưỡng chờ tác vụ là 15 giây.
+
+\subsection{Quy trình benchmark}
+
+Quy trình gồm các bước sau:
+\begin{enumerate}
+  \item Phát hiện dữ liệu, lọc scenario, tách tuning/test và lưu lưới đầu vào cùng mã băm.
+  \item Khảo sát 27 tổ hợp $(\alpha,\beta,\rho)$ trên 4 instance tuning, mỗi tổ hợp chạy 3 seed cho ACO và Hybrid. Tổng số bản ghi là $27\times4\times3\times2=648$.
+  \item Chọn tham số dựa trên ACO: ưu tiên success rate lớn nhất, sau đó median cost của các lần thành công nhỏ nhất, cuối cùng dùng median runtime để phá hòa. Tham số được chốt trước khi tổng hợp test.
+  \item Chạy A$^*$ và Theta$^*$ một lần, ACO và Hybrid 30 lần trên mỗi instance test. Tổng cộng có $20(1+1+30+30)=1240$ bản ghi benchmark.
+  \item Kiểm tra đường đi, tính chỉ số, tổng hợp thống kê và vẽ hình. Lưu các lần thất bại để success rate phản ánh toàn bộ ngân sách thử nghiệm.
+  \item Chạy riêng scaling và profiling; không gộp chúng vào 1240 bản ghi benchmark MovingAI.
+\end{enumerate}
+
+Một lần chạy chỉ được công nhận thành công khi planner báo thành công, đường không rỗng, hai đầu khớp yêu cầu, các ô hợp lệ và từng đoạn thỏa quy tắc di chuyển/LOS. Độ dài được tính lại từ tọa độ và đối chiếu với cost trả về. Với A$^*$/ACO/Hybrid, các bước phải kề nhau trên lưới 8 hướng; Theta$^*$ được phép nối các waypoint xa nhau nếu LOS chấp nhận.
+
+Trong dữ liệu chạy lại, có 653 đường thành công hợp lệ và 587 lần thất bại. Không ghi nhận timeout trong benchmark chính.
+
+\subsection{Chỉ số đánh giá và phân tích thống kê}
+
+Với đường $P=(p_0,\ldots,p_k)$, cost được định nghĩa là
+\begin{equation}
+ C(P)=\sum_{i=1}^{k}\lVert p_i-p_{i-1}\rVert_2.
+\end{equation}
+Success rate bằng số lần thành công hợp lệ chia cho tổng số lần thử. Các chỉ số hình học của lần thất bại được lưu dưới dạng không xác định (NaN), không thay bằng 0. Bảng cost, smoothness và clearance chỉ sử dụng các lần thành công.
+
+Độ lệch so với A$^*$ trên cùng instance được tính bằng
+\begin{equation}
+ G(P)=100\,\frac{C(P)-C_{A^*}}{C_{A^*}}\; (\%).
+\end{equation}
+A$^*$ là mốc tối ưu cho mô hình lưới 8 hướng đang xét, không phải mốc tối ưu any-angle toàn cục. Theta$^*$ có thể cho $G<0$ vì được phép nối các đoạn ngoài tập cạnh lưới. Vì vậy thuật ngữ gap trong bảng là \emph{gap so với A$^*$}.
+
+Smoothness được đo bằng tổng góc đổi hướng không âm:
+\begin{equation}
+ S(P)=\sum_{i=1}^{k-1}\arccos\!\left(
+ \operatorname{clip}\left(\frac{v_i\cdot v_{i+1}}{\lVert v_i\rVert_2\lVert v_{i+1}\rVert_2},-1,1\right)\right),
+ \qquad v_i=p_i-p_{i-1}.
+\end{equation}
+Các đoạn có độ dài 0 được bỏ qua. Đơn vị mặc định là radian; giá trị nhỏ hơn biểu thị tổng mức đổi hướng ít hơn.
+
+Clearance là giá trị nhỏ nhất của Euclidean distance transform trên các ô được raster hóa dọc đường. Khoảng cách tính giữa tâm ô đường đi và tâm ô vật cản gần nhất, tính theo ô lưới; biên bản đồ không tự động được xem là vật cản.
+
+Runtime được đo quanh lời gọi planner, có bật \texttt{tracemalloc}; không gồm khởi động worker, đọc bản đồ và tính chỉ số hậu xử lý. Chi phí tính toán được mô tả bằng số đỉnh mở rộng của A$^*$/Theta$^*$ và số lần đánh giá đường kiến của ACO/Hybrid.
+
+Peak memory là đỉnh cấp phát Python được \texttt{tracemalloc} ghi nhận, tính theo MiB; đây không phải tổng bộ nhớ RSS của tiến trình. Số đỉnh mở rộng và số lần đánh giá đường kiến là hai đơn vị công việc khác nhau.
+
+Cost được trình bày bằng median và khoảng $[Q_1,Q_3]$, với $\mathrm{IQR}=Q_3-Q_1$. Bảng bổ sung dùng mean và CI 95\% theo công thức
+\begin{equation}
+ \bar C\pm t_{0.975,n-1}\frac{s}{\sqrt n}.
+\end{equation}
+
+Kiểm định dùng Wilcoxon signed-rank hai phía trên \emph{median theo từng instance}, với $H_0$: phân bố chênh lệch ghép cặp có tâm bằng 0. A$^*$ và Theta$^*$ không bị nhân bản 30 lần để tạo mẫu giả. Với cost, chỉ giữ instance mà cả hai thuật toán có ít nhất một lần thành công. Với runtime, dùng các lần hoàn tất có số đo, kể cả không tìm được đường; loại timeout và ngoại lệ bị kiểm duyệt thời gian.
+
+Các chênh lệch bằng 0 được loại khỏi tính hạng theo mặc định \texttt{wilcox}. Script sử dụng chế độ chọn phương pháp mặc định của SciPy. Nếu hai mẫu hoàn toàn giống nhau, script quy ước $W=0,p=1$. Báo cáo ghi cả số cặp $n$ và số chênh lệch khác 0 là $n_{\ne0}$. Có 6 cặp thuật toán, 2 chỉ số và 2 họ bản đồ, tổng cộng 24 phép so sánh; áp dụng hiệu chỉnh Holm chung cho cả 24 với mức ý nghĩa 0.05.
+
+\subsection{Scaling, profiling và ablation}
+
+Scaling sử dụng lưới tổng hợp kích thước $32^2,64^2,128^2,256^2,512^2$. Mỗi kích thước có 2 bản đồ sinh bằng seed $42+\text{instance}$, mỗi bản đồ chạy 2 lượt. Vật cản được lấy mẫu với xác suất 0.2, sau đó xóa vật cản trên hàng 1 và cột $n-2$ để bảo đảm một hành lang chữ L nối start $(1,1)$ tới goal $(n-2,n-2)$.
+
+Số đỉnh quy ước là $|V|=H\times W$, gồm cả ô bị chặn. Với mỗi kích thước, lấy median runtime của các lượt hoàn tất rồi khớp đường thẳng trên $\log_{10}$ runtime theo $\log_{10}|V|$. ACO/Hybrid giới hạn ở $128^2$; các dòng lớn hơn được ghi là bỏ qua. Đồ thị có đường tham chiếu độ dốc 1 với tung độ gốc tùy ý để hỗ trợ quan sát.
+
+Profiling dùng \texttt{cProfile} trên một bản đồ tổng hợp $64\times64$, instance 0 và seed 42. Với mỗi thuật toán, lưu top-5 theo cumulative time và top-5 theo self time, tạo 40 dòng dữ liệu; một hàm có thể xuất hiện ở cả hai danh sách.
+
+\subsection{Khả năng tái lập}
+
+Dữ liệu đầu vào nằm dưới \path{data/movingai/}; cấu hình nằm trong \path{configs/exp_config.yaml}. Mỗi lần chạy lưu instance, seed, tham số, trạng thái và các chỉ số. Đầu ra chính gồm:
+\begin{itemize}
+  \item \path{output/benchmark_summary.csv}: bảng tổng hợp benchmark.
+  \item \path{output/wilcoxon_pvalues.csv}: kết quả kiểm định thống kê.
+  \item \path{output/figures/}: các hình dùng trong báo cáo.
+  \item \path{output/run_data.zip}: dữ liệu thô và các tệp hỗ trợ.
+\end{itemize}
+Tệp ZIP giữ dữ liệu thô, cấu hình đã chọn, metadata và đầu vào phục vụ khôi phục/phân tích; không cần giải nén thủ công để chạy resume hoặc vẽ lại.
+
+\begin{minipage}{\textwidth}
+Từ thư mục gốc repository trong PowerShell, kích hoạt môi trường và chạy lần lượt:
+\begin{verbatim}
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/run_scaling_ablation.py --phase ablation
+python scripts/run_benchmarks.py --runs 30 --resume
+python scripts/run_scaling_ablation.py --phase scaling
+python scripts/run_scaling_ablation.py --phase profiling
+python scripts/plot_results.py
+\end{verbatim}
+\end{minipage}
+Tùy chọn \texttt{--resume} tái sử dụng các lượt chạy đã có với cùng đầu vào và cấu hình; để đo lại từ đầu cần lưu bộ đầu ra cũ sang vị trí khác trước khi chạy.
+
+Các lệnh dùng cấu hình mặc định \path{configs/exp_config.yaml} và tự tạo thư mục \path{output/}. Môi trường \texttt{.venv} phải được tạo bằng phiên bản Python có trên máy nếu chưa tồn tại.
+
+% =====================================================================
+% CHAPTER 5
+% =====================================================================
+\section{Kết quả so sánh trên MovingAI}
+
+Bảng~\ref{tab:benchmark-results} tổng hợp 1240 bản ghi test trên 20 instance đã mô tả. Mỗi thuật toán xác định có 10 lần chạy cho mỗi họ; mỗi thuật toán ngẫu nhiên có 300 lần chạy cho mỗi họ bản đồ. Ký hiệu cost $M\;[Q_1,Q_3]$ biểu diễn median và khoảng tứ phân vị. Runtime và mức sử dụng tài nguyên được tổng hợp từ các lần hoàn tất, còn cost và gap chỉ từ những lần thành công.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption[Kết quả benchmark trên MovingAI]{Kết quả test: cost là median và $[Q_1,Q_3]$; các cột Gap, Runtime và Nodes/Eval. là median.}
+\label{tab:benchmark-results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Họ & Thuật toán & \shortstack{Success\\(\%)} & \shortstack{Cost\\$M\;[Q_1,Q_3]$} & \shortstack{Gap\\(\%)} & \shortstack{Runtime\\(ms)} & \shortstack{Nodes\\/ Eval.} \\
+\midrule
+Room & A$^*$ & 100.00 & \shortstack{$51.11$\\$[27.35, 74.88]$} & 0.00 & 6.77 & 316.5 \\
+Room & Theta$^*$ & 100.00 & \shortstack{$47.75$\\$[26.54, 71.74]$} & -4.13 & 25.77 & 329.5 \\
+Room & ACO & 44.67 & \shortstack{$36.36$\\$[16.06, 75.51]$} & 46.46 & 214.40 & 24 \\
+Room & Hybrid & 55.33 & \shortstack{$41.07$\\$[16.83, 81.32]$} & 53.26 & 512.27 & 24 \\
+Random & A$^*$ & 100.00 & \shortstack{$50.71$\\$[27.11, 75.27]$} & 0.00 & 4.66 & 124 \\
+Random & Theta$^*$ & 100.00 & \shortstack{$49.48$\\$[25.69, 72.77]$} & -3.14 & 11.53 & 185.5 \\
+Random & ACO & 52.00 & \shortstack{$40.24$\\$[15.00, 66.91]$} & 56.34 & 263.43 & 24 \\
+Random & Hybrid & 52.33 & \shortstack{$38.24$\\$[15.00, 68.38]$} & 48.02 & 536.08 & 24 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+A$^*$ và Theta$^*$ thành công trên toàn bộ 20 instance. ACO đạt $134/300=44.67\%$ ở Room và $156/300=52.00\%$ ở Random. Hybrid đạt $166/300=55.33\%$ ở Room và $157/300=52.33\%$ ở Random. Các kết quả này dùng cùng tập test và cùng số seed.
+
+Theta$^*$ có median gap so với A$^*$ là $-4.13\%$ trên Room và $-3.14\%$ trên Random. Trên cả 20 instance, cost Theta$^*$ không lớn hơn cost A$^*$.
+
+Median gap của ACO là $46.46\%$ trên Room và $56.34\%$ trên Random. Với Hybrid, hai giá trị lần lượt là $53.26\%$ và $48.02\%$. Cost trong bảng chỉ tính các lần thành công.
+
+Trong cấu hình này, runtime median thấp nhất thuộc về A$^*$ trên Room và A$^*$ trên Random và được so sánh bằng thời gian của toàn bộ một lượt planner.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{images/room_cost_boxplot.png}
+\includegraphics[width=0.49\textwidth]{images/random_cost_boxplot.png}
+\caption{Phân bố cost trên các lần chạy thành công: Room (trái), Random (phải). Các thuật toán có số mẫu và tỷ lệ thành công khác nhau.}
+\label{fig:m4-cost}
+\end{figure}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{images/room_runtime_ms_boxplot.png}
+\includegraphics[width=0.49\textwidth]{images/random_runtime_ms_boxplot.png}
+\caption{Phân bố runtime của các lần chạy hoàn tất, gồm cả các lần không tìm được đường: Room (trái), Random (phải).}
+\label{fig:m4-runtime}
+\end{figure}
+
+
+\section{Chất lượng đường đi và sử dụng tài nguyên}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Các chỉ số bổ sung (median); smoothness và clearance chỉ tính trên lần chạy thành công.}
+\label{tab:m4-resource}
+\begin{tabular}{llrrr}
+\toprule
+Họ & Thuật toán & \shortstack{Smoothness\\(rad)} & \shortstack{Clearance\\(ô lưới)} & \shortstack{Peak Python\\(MiB)} \\
+\midrule
+Room & A$^*$ & 9.03 & 1.00 & 0.0711 \\
+Room & Theta$^*$ & 3.43 & 1.00 & 0.0636 \\
+Room & ACO & 27.10 & 1.00 & 0.8767 \\
+Room & Hybrid & 34.16 & 1.00 & 0.5901 \\
+Random & A$^*$ & 12.17 & 1.00 & 0.0377 \\
+Random & Theta$^*$ & 4.41 & 1.00 & 0.0433 \\
+Random & ACO & 38.48 & 1.00 & 0.8767 \\
+Random & Hybrid & 34.56 & 1.00 & 0.5934 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Tổng góc đổi hướng median của Theta$^*$ là 3.43 rad ở Room và 4.41 rad ở Random. A$^*$ lần lượt là 9.03 và 12.17 rad; ACO là 27.10 và 38.48 rad; Hybrid là 34.16 và 34.56 rad. Smoothness đang đo tổng góc, nên đường dài hoặc nhiều đoạn có thể có giá trị lớn hơn. Các thuật toán cũng có tập lần chạy thành công khác nhau. Clearance nhỏ nhất có median bằng 1 ô cho mọi nhóm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{images/room_paths.png}
+\includegraphics[width=0.49\textwidth]{images/random_paths.png}
+\caption{Đường đi trên Room (trái) và Random (phải).}
+\label{fig:m4-paths}
+\end{figure}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/convergence.png}
+\caption{Median best-so-far cost theo vòng lặp của ACO và Hybrid; tại mỗi vòng chỉ tính những lần đã tìm được nghiệm.}
+\label{fig:m4-convergence}
+\end{figure}
+
+\section{Kiểm định thống kê}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Mean cost và CI 95\% theo công thức Student; $n$ là số lần chạy thành công được gộp.}
+\label{tab:m4-ci}
+\begin{tabular}{llrrr}
+\toprule
+Họ & Thuật toán & $n$ & Mean cost & CI 95\% \\
+\midrule
+Room & A$^*$ & 10 & 51.26 & $[28.29, 74.23]$ \\
+Room & Theta$^*$ & 10 & 49.05 & $[26.80, 71.31]$ \\
+Room & ACO & 134 & 42.32 & $[36.47, 48.17]$ \\
+Room & Hybrid & 166 & 51.85 & $[45.73, 57.96]$ \\
+Random & A$^*$ & 10 & 51.24 & $[28.19, 74.30]$ \\
+Random & Theta$^*$ & 10 & 49.40 & $[27.07, 71.74]$ \\
+Random & ACO & 156 & 46.31 & $[40.49, 52.14]$ \\
+Random & Hybrid & 157 & 43.99 & $[38.68, 49.31]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Mean và CI ở Bảng~\ref{tab:m4-ci} được tính từ các lần thành công được gộp. Có nhiều seed của cùng một instance, nên các mẫu này có phụ thuộc theo instance. Hai bảng tiếp theo báo cáo đầy đủ 24 kiểm định, với $n$ là số cặp instance có dữ liệu và $n_{\ne0}$ là số chênh lệch khác 0. Mọi $p_{\mathrm{Holm}}$ đều được hiệu chỉnh trên cùng họ 24 phép kiểm định.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Wilcoxon hai phía cho cost trên median theo instance. Giá trị in đậm có $p_{\mathrm{Holm}}<0.05$.}
+\label{tab:m4-wilcoxon-cost}
+\begin{tabular}{llrrrrr}
+\toprule
+Họ & Cặp so sánh & $n$ & $n_{\ne0}$ & $W$ & $p$ & $p_{\mathrm{Holm}}$ \\
+\midrule
+Room & A$^*$ -- ACO & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Room & A$^*$ -- Hybrid & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Room & A$^*$ -- Theta$^*$ & 10 & 9 & 0 & 0.00390625 & 0.0546875 \\
+Room & ACO -- Hybrid & 6 & 3 & 0 & 0.25 & 0.5 \\
+Room & ACO -- Theta$^*$ & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Room & Hybrid -- Theta$^*$ & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Random & A$^*$ -- ACO & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Random & A$^*$ -- Hybrid & 7 & 6 & 0 & 0.03125 & 0.3125 \\
+Random & A$^*$ -- Theta$^*$ & 10 & 8 & 0 & 0.0078125 & 0.0859375 \\
+Random & ACO -- Hybrid & 6 & 4 & 1 & 0.25 & 0.5 \\
+Random & ACO -- Theta$^*$ & 6 & 5 & 0 & 0.0625 & 0.5 \\
+Random & Hybrid -- Theta$^*$ & 7 & 6 & 0 & 0.03125 & 0.3125 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Sau hiệu chỉnh Holm, có 0 so sánh cost đạt ngưỡng 0.05. Các p-value và số instance ghép cặp được ghi trong bảng.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Wilcoxon hai phía cho runtime trên median theo instance. Giá trị in đậm có $p_{\mathrm{Holm}}<0.05$.}
+\label{tab:m4-wilcoxon-runtime-ms}
+\begin{tabular}{llrrrrr}
+\toprule
+Họ & Cặp so sánh & $n$ & $n_{\ne0}$ & $W$ & $p$ & $p_{\mathrm{Holm}}$ \\
+\midrule
+Room & A$^*$ -- ACO & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Room & A$^*$ -- Hybrid & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Room & A$^*$ -- Theta$^*$ & 10 & 10 & 1 & 0.00390625 & 0.0546875 \\
+Room & ACO -- Hybrid & 10 & 10 & 1 & 0.00390625 & 0.0546875 \\
+Room & ACO -- Theta$^*$ & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Room & Hybrid -- Theta$^*$ & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & A$^*$ -- ACO & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & A$^*$ -- Hybrid & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & A$^*$ -- Theta$^*$ & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & ACO -- Hybrid & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & ACO -- Theta$^*$ & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+Random & Hybrid -- Theta$^*$ & 10 & 10 & 0 & 0.00195312 & \textbf{0.046875} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Có 10 so sánh runtime đạt ngưỡng 0.05 sau hiệu chỉnh Holm; các giá trị này được in đậm trong bảng. Tuy nhiên, Runtime được tính cả những lần hoàn tất nhưng không tìm được đường.
+\section{Scaling và profiling}\label{sec:m4-scaling-profile}
+\subsection{Kết quả scaling}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Median runtime (ms) trong thí nghiệm scaling; dấu gạch biểu thị bỏ qua theo cấu hình.}
+\label{tab:m4-scaling}
+\begin{tabular}{rrrrr}
+\toprule
+Kích thước & A$^*$ & Theta$^*$ & ACO & Hybrid \\
+\midrule
+$32^2$ & 7.85 & 22.14 & 302.10 & 306.29 \\
+$64^2$ & 88.35 & 154.18 & 555.88 & 558.25 \\
+$128^2$ & 187.66 & 515.20 & 593.28 & 659.15 \\
+$256^2$ & 1001.55 & 2676.94 & -- & -- \\
+$512^2$ & 4687.69 & 8524.25 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+A$^*$ thành công 20/20 lượt scaling và Theta$^*$ thành công 20/20 lượt. ACO đạt 4/12 lượt, Hybrid đạt 4/12 lượt thực chạy đến $128^2$. Mỗi thuật toán ngẫu nhiên bỏ qua 8 dòng ở $256^2$ và $512^2$ theo cấu hình. Bảng scaling có 80 dòng, gồm 64 tác vụ thực chạy và 16 dòng bỏ qua. Ở lưới $64^2$ và $128^2$, cả ACO và Hybrid đều chưa tìm được đường trong ngân sách đã đặt.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/scaling_loglog.png}
+\caption{Runtime theo số ô lưới trên thang log--log. Đường tham chiếu có độ dốc 1 và tung độ gốc tùy ý. ACO/Hybrid chỉ chạy đến $128^2$.}
+\label{fig:m4-scaling}
+\end{figure}
+
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Hệ số góc hồi quy $\log_{10}t=b+s\log_{10}|V|$.}
+\label{tab:m4-slopes}
+\begin{tabular}{lrr}
+\toprule
+Thuật toán & Số kích thước & $s$ \\
+\midrule
+A$^*$ & 5 & 1.097 \\
+Theta$^*$ & 5 & 1.065 \\
+ACO & 3 & 0.243 \\
+Hybrid & 3 & 0.276 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Hệ số góc thực nghiệm của A$^*$ là 1.097 và của Theta$^*$ là 1.065. Với ACO/Hybrid, runtime trong đồ thị có cả các lượt không tìm được đường. Ngân sách vẫn giữ 24 đường kiến và tối đa 128 bước.
+
+\subsection{Kết quả profiling}
+
+Với A$^*$, hàm có self time lớn nhất trong lần profiling là \path{get_neighbors}, khoảng 32.43 ms với 1321 lời gọi. 
+
+Với Theta$^*$, hàm có self time lớn nhất trong lần profiling là \path{has_line_of_sight}, khoảng 67.48 ms với 3934 lời gọi. 
+
+Với ACO, hàm có self time lớn nhất trong lần profiling là \path{_select_next_node}, khoảng 161.69 ms với 1875 lời gọi. 
+
+Với Hybrid, hàm có self time lớn nhất trong lần profiling là \path{_select_next_node}, khoảng 177.04 ms với 1977 lời gọi. 
+
+Top-5 theo self time và cumulative time được lưu trong \path{profiling_top5.csv} của \path{output/run_data.zip}. Profiling chỉ đo một instance $64\times64$ và có chi phí theo dõi riêng, nên không dùng các thời gian này thay cho runtime benchmark.
+
+\section{Ablation study và độ nhạy tham số}
+
+Trong 27 cấu hình khảo sát, mỗi cấu hình của mỗi thuật toán có 12 lượt tuning: 4 instance nhân 3 seed. Tất cả cấu hình của cả hai thuật toán đều đạt success rate 50.00\%. Median cost thành công dao động từ 4.00 đến 4.41 với ACO và từ 4.00 đến 4.83 với Hybrid. Tổng cộng ACO thành công 162/324 lượt và Hybrid thành công 162/324 lượt.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/ablation_rho_0.05.png}
+\caption{Khảo sát ACO với $\rho=0.05$ trên tập tuning: median cost của mẫu thành công và success rate.}
+\label{fig:m4-ablation-0-05}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/ablation_rho_0.1.png}
+\caption{Khảo sát ACO với $\rho=0.1$ trên tập tuning: median cost của mẫu thành công và success rate.}
+\label{fig:m4-ablation-0-1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/ablation_rho_0.3.png}
+\caption{Khảo sát ACO với $\rho=0.3$ trên tập tuning: median cost của mẫu thành công và success rate.}
+\label{fig:m4-ablation-0-3}
+\end{figure}
+
+
+Các cấu hình đã có khác biệt trên tập tuning. Việc chọn tham số vẫn ưu tiên success rate, sau đó median cost và cuối cùng runtime. Bộ được chọn là $(\alpha,\beta,\rho)=(1,4,0.3)$; tập test không được dùng để chọn lại tham số
+
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{images/ablation_pure_hybrid.png}
+\caption{Success rate của ACO và Hybrid trên tập tuning. Hai thuật toán dùng cùng ngân sách; Hybrid dùng trường khoảng cách có xét vật cản.}
+\label{fig:m4-hybrid}
+\end{figure}

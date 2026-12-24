@@ -1,0 +1,23 @@
+\chapter{Kiểm Định Tái Lập Toàn Dự Án}
+\label{app:reproducibility}
+
+\section{Phiên bản mã và môi trường sạch}
+Mã nguồn tích hợp của nhóm nằm trên nhánh \texttt{main} tại commit \texttt{16df6dc}, gồm đủ phần \texttt{A*}, \texttt{Theta*}, \texttt{ACO}/\texttt{Hybrid A*--ACO}, benchmark/thống kê (cập nhật từ \texttt{f675709}) và \texttt{SPSO-3D}. Toàn bộ \textbf{45/45} unit test \texttt{pytest} đều pass (không còn test bị skip).
+\canbosung{TV5}{Sau khi gộp hết commit cuối lên \texttt{main}, clone mới vào thư mục sạch và ghi thêm hệ điều hành, phiên bản Conda/Python đã kiểm tra.}
+
+\section{Các lệnh đã chạy và kết quả kiểm tra}
+\textbf{Quy trình tái lập phần UAV 3D (đã kiểm tra riêng bởi TV5):} Từ thư mục gốc repository, cài môi trường bằng \texttt{requirements.txt} hoặc \texttt{configs/requirements-spso-lock.txt}, chạy \texttt{pytest}, chạy CLI \texttt{SPSO}, thực thi \texttt{scripts/run\_spso\_experiments.py} (tách \textit{tuning}/\textit{test}) và xác minh toàn bộ JSONL/hash/chi phí bằng:
+\begin{verbatim}
+python scripts/validate_spso_results.py results/spso_3d/test
+python scripts/build_spso_report.py
+\end{verbatim}
+Dữ liệu gốc gồm 270 lượt test, manifest và ma trận DEM được lưu tại \texttt{results/spso\_3d/}.
+\canbosung{TV5}{Bổ sung kết quả kiểm định tái lập toàn dự án theo \texttt{README.md} trên thư mục sạch sau khi hợp nhất xong tất cả nhánh.}
+
+\section{Dữ liệu và sản phẩm bàn giao}
+\begin{itemize}
+  \item Dữ liệu 2D MovingAI: \texttt{data/movingai/room/} và \texttt{data/movingai/random/}; kết quả thực nghiệm Chương 5: \texttt{output/benchmark\_summary.csv}, \texttt{output/wilcoxon\_pvalues.csv}, \texttt{output/figures/} và \texttt{output/run\_data.zip}.
+  \item Dữ liệu và kết quả UAV 3D: \texttt{results/spso\_3d/tuning/} và \texttt{results/spso\_3d/test/}.
+  \item Kịch bản kiểm chứng lý thuyết \texttt{A*}: \texttt{theory/scripts/verify\_tv1\_theory.py}.
+\end{itemize}
+\canbosung{Nhóm}{Điền liên kết video thuyết trình (20--25 phút) sau khi ghép và xác nhận mở xem không cần đăng nhập.}

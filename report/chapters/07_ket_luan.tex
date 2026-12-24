@@ -1,0 +1,19 @@
+\chapter{Kết Luận và Hạn Chế}
+\label{ch:conclusion}
+
+\section{Kết luận}
+Nhóm đã xây dựng một khung mã nguồn chung (\texttt{BaseEnvironment}, \texttt{BasePlanner}, \texttt{PlanResult}) để cài đặt và so sánh các thuật toán tìm đường trên cùng một giao diện.
+
+Ở phần tìm kiếm heuristic trên lưới 2D, nhóm đã chứng minh heuristic Octile vừa admissible vừa consistent cho \texttt{A*}, đảm bảo tìm đường tối ưu với mỗi đỉnh mở rộng tối đa một lần trong $O(|E|\log|V|)$. Các tính chất này khớp với kiểm chứng số trên 8 bản đồ MovingAI $512 \times 512$ (31.4 triệu cung, $50/50$ kịch bản khớp \texttt{.scen}). Với \texttt{Theta*}, kiểm tra tầm nhìn Bresenham có chặn cắt góc không để lọt trường hợp cắt tường trên $554{,}132$ cặp thử nghiệm, nhưng nhóm cũng dựng được phản ví dụ $5 \times 5$ cho thấy \texttt{Theta*} dài hơn nghiệm tối ưu liên tục $7.06\%$.
+
+Với \texttt{ACO} và bản lai \texttt{Hybrid A*--ACO}, cơ chế chặn dưới $\tau_{\min} > 0$ theo kiểu MMAS đảm bảo xác suất tìm thấy nghiệm tối ưu tiến tới $1$ khi số thế hệ $t \to \infty$, nhưng không có cận thời gian đa thức nên với ngân sách hữu hạn kiến vẫn dễ thất bại trên bản đồ phòng kín. Việc bổ sung trường khoảng cách Dijkstra ngược từ đích trong \texttt{Hybrid A*--ACO} giúp tỷ lệ thành công trên họ \textit{Room} tăng từ $44.67\%$ lên $55.33\%$, đổi lại tốn thêm thời gian tiền xử lý.
+
+Trong thực nghiệm MovingAI (Chương 5), \texttt{A*} và \texttt{Theta*} đều thành công $100\%$ và nhanh hơn rõ rệt so với \texttt{ACO} và \texttt{Hybrid A*--ACO}. Riêng \texttt{Theta*} có median optimality gap âm ($-4.13\%$ trên \textit{Room}, $-3.14\%$ trên \textit{Random}) và giảm tổng góc rẽ so với \texttt{A*}. Ở phần mở rộng UAV 3D (Mục~\ref{sec:uav}), pipeline \texttt{SPSO-3D} chạy trên DEM nội suy đã hoàn tất 270 lượt test tách riêng khỏi tập tuning và đều cho đường bay hợp lệ ($270/270$). Kết quả tổng thể phản ánh đúng tinh thần của định lý No Free Lunch: thuật toán tất định thắng rõ khi bài toán có cấu trúc đồ thị tĩnh rõ ràng (MovingAI 2D), còn metaheuristic như \texttt{SPSO} lại phù hợp hơn khi chuyển sang không gian liên tục nhiều ràng buộc phi tuyến (UAV 3D).
+
+\section{Hạn chế}
+Ở phần thực nghiệm 2D (Chương 5), các kịch bản được cắt về tối đa $128 \times 128$ để \texttt{ACO} và \texttt{Hybrid} chạy kịp trong thời gian hợp lý, với ngân sách còn nhỏ (24 đường kiến mỗi lượt). Với \texttt{Theta*}, phép kiểm tra Bresenham vẫn có $2.8\%$ cặp điểm bất đối xứng khi đổi chiều $a \to b$ thành $b \to a$, và từ chối bảo thủ $11.7\%$ cặp hợp lệ trong mặt phẳng liên tục do quy tắc không cắt góc.
+
+Ở phần UAV 3D, nhóm mới thử trên 3 địa hình Gaussian nhân tạo với 2 trụ vô hạn; chưa có dữ liệu DEM thực, vật cản động, gió hay mô hình năng lượng. Thời gian đo cũng chịu thêm chi phí từ \texttt{tracemalloc}, còn bộ nhớ chỉ là đỉnh cấp phát của Python chứ chưa phải RAM (RSS) toàn tiến trình. Ngoài ra, vì \texttt{A*} 2D giải bài toán khác nên nhóm chưa có chuẩn tối ưu 3D cùng hàm mục tiêu $F(P)$ để đối chiếu trực tiếp với \texttt{SPSO}.
+
+\section{Hướng phát triển}
+Nếu có thêm thời gian, nhóm có thể tối ưu vòng lặp chọn bước của \texttt{ACO}/\texttt{Hybrid A*--ACO} và tăng ngân sách đánh giá để chạy trực tiếp trên bản đồ MovingAI $512 \times 512$ nguyên bản. Với bài toán \textit{any-angle}, có thể thử thêm các biến thể ít phụ thuộc hướng hoặc gần tối ưu hơn như \texttt{Lazy Theta*}, \texttt{Field D*} hay \texttt{Polyanya}. Về phía UAV 3D, hướng hợp lý tiếp theo là thử trên DEM thật, làm mượt đường bay bằng B-spline/Bézier và cài thêm một baseline \texttt{A*} 3D hoặc RRT* trên cùng hàm mục tiêu để so sánh công bằng hơn. Cuối cùng, nhóm cần hoàn tất bước kiểm tra tái lập trên môi trường sạch (Phụ lục~\ref{app:reproducibility}) sau khi gộp đủ phần báo cáo của các thành viên.

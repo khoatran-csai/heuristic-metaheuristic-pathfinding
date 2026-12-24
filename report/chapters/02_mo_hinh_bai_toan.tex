@@ -1,0 +1,97 @@
+\chapter{Mô Hình Hóa Bài Toán và Độ Khó Tính Toán}
+\label{ch:problem}
+
+\section{Mô hình đồ thị trên lưới}
+Bài toán chính trên bộ benchmark MovingAI \cite{movingai,sturtevant2012} (ký hiệu là \textbf{P1}) được mô hình hóa trên một lưới chiếm chỗ (\textit{occupancy grid}) $M \in \{0,1\}^{H \times W}$, trong đó $H$ là số hàng, $W$ là số cột, và $M[r,c] = 1$ biểu thị ô $(r,c)$ bị chặn (vật cản). Trong định dạng tệp \texttt{.map} của MovingAI \cite{movingai-formats}, các ký tự \texttt{.} và \texttt{G} là ô đi được, còn các ký tự khác (\texttt{@}, \texttt{O}, \texttt{T}, \texttt{S}, \texttt{W}) được xử lý là vật cản.
+
+Từ lưới $M$, ta dựng đồ thị vô hướng có trọng số $G = (V, E, c)$. Tập đỉnh là các ô tự do $V = \{(r,c) : 0 \le r < H,\; 0 \le c < W,\; M[r,c] = 0\}$, nên $|V| \le HW$. Hai đầu mút truy vấn là ô xuất phát $s \in V$ và ô đích $t \in V$. Lưu ý là file \texttt{.scen} lưu tọa độ theo thứ tự \texttt{(col, row)}, còn code nội bộ đổi lại thành \texttt{(row, col)}. Tập cạnh $E$ nối các ô tự do kề nhau theo quy tắc 8 hướng ở Mục~\ref{sec:move-rules}.
+
+Vì mỗi đỉnh trên lưới có bậc không quá $8$, tổng số cạnh vô hướng thỏa mãn $|E| \le 4|V|$ và số cung có hướng là $|A| = 2|E| \le 8|V|$. Như vậy, trên lưới 8-liên thông ta luôn có $|E| = \Theta(|V|)$.
+
+Bảng~\ref{tab:notation} tổng hợp các ký hiệu toán học dùng xuyên suốt các chương về \texttt{A*} và phân tích lý thuyết.
+
+\begin{table}[H]
+\centering
+\caption{Bảng ký hiệu dùng cho bài toán P1 và thuật toán \texttt{A*}.}
+\label{tab:notation}
+\begin{tabular}{ll}
+\toprule
+Ký hiệu & Ý nghĩa \\
+\midrule
+$d(u,v)$ & Khoảng cách đường đi ngắn nhất trong $G$ ($+\infty$ nếu không liên thông) \\
+$g^*(n) = d(s,n)$ & Chi phí tối ưu từ đỉnh xuất phát $s$ đến đỉnh $n$ \\
+$h^*(n) = d(n,t)$ & Chi phí tối ưu từ đỉnh $n$ đến đích $t$ \\
+$C^* = d(s,t)$ & Chi phí đường đi tối ưu của bài toán P1 \\
+$g(n)$ & Chi phí nhỏ nhất từ $s$ đến $n$ mà thuật toán đã tìm được \\
+$h(n)$ & Giá trị ước lượng heuristic từ $n$ tới đích $t$ \\
+$f(n) = g(n) + h(n)$ & Khóa ưu tiên dùng trong hàng đợi \texttt{OPEN} của \texttt{A*} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Quy tắc di chuyển và hàm chi phí}
+\label{sec:move-rules}
+Tại mỗi ô tự do $(r,c) \in V$, tác tử có thể di chuyển tới tối đa 8 ô lân cận với quy tắc trọng số Euclid chuẩn:
+\begin{itemize}
+  \item \textbf{Di chuyển ngang/dọc (4 hướng):} cạnh $\{(r,c), (r\pm 1, c)\}$ hoặc $\{(r,c), (r, c\pm 1)\}$ tồn tại khi cả hai đầu mút đều thuộc $V$, với trọng số $c = 1$.
+  \item \textbf{Di chuyển chéo (4 hướng):} cạnh $\{(r,c), (r+\delta_r, c+\delta_c)\}$ với $\delta_r, \delta_c \in \{-1, 1\}$ tồn tại khi \textbf{cả bốn ô} $(r,c)$, $(r+\delta_r, c+\delta_c)$, $(r+\delta_r, c)$ và $(r, c+\delta_c)$ đều thuộc $V$, với trọng số $c = \sqrt{2}$.
+\end{itemize}
+
+Ràng buộc kiểm tra hai ô kề trực giao $(r+\delta_r, c)$ và $(r, c+\delta_c)$ là quy tắc \textbf{không cắt góc tường} (\textit{no corner-cutting}) chuẩn của MovingAI, tương ứng với thiết lập mặc định \texttt{allow\_corner\_cutting=False} trong lớp \texttt{GridMap2D}. Quy tắc này ngăn tác tử lách qua góc giao nhau của hai ô vật cản đặt chéo nhau (Hình~\ref{fig:corner-cutting}).
+
+\begin{figure}[H]
+\centering
+\IfFileExists{images/fig1_corner_cutting.png}{%
+  \includegraphics[width=0.95\textwidth]{fig1_corner_cutting.png}%
+}{%
+  \fbox{\parbox{0.82\textwidth}{\centering\small\textit{[Chưa tải ảnh \texttt{images/fig1\_corner\_cutting.png} lên Overleaf --- xem tệp nguồn \texttt{theory/figures/fig1\_corner\_cutting.png}]}}}%
+}
+\caption{Minh họa (a) chuyển động 8 hướng cùng trọng số cạnh ($1$ và $\sqrt{2}$), và (b) quy tắc cấm cắt góc tường (\texttt{allow\_corner\_cutting=False}): các bước chéo có ít nhất một ô kề trực giao là tường đều bị chặn.}
+\label{fig:corner-cutting}
+\end{figure}
+
+\textbf{Lưu ý về số thực dấu phẩy động.} Mọi chi phí đường đi trên P1 đều có dạng $a + b\sqrt{2}$ với $a, b$ là số tự nhiên, nên về lý thuyết có thể so sánh chính xác bằng cặp số nguyên $(a,b)$. Trong hiện thực Python, chương trình dùng kiểu \texttt{float} (IEEE-754) nên sai số tích lũy chỉ ở mức $\sim 10^{-13}$, không ảnh hưởng tới kết quả thực tế. Tuy nhiên, tệp \texttt{.scen} của MovingAI chỉ lưu độ dài tối ưu với \textbf{6 chữ số có nghĩa}; do đó khi kiểm chứng trên đường đi dài (trên $1000$ đơn vị), cần dùng dung sai tương đối cỡ $5 \times 10^{-6} \cdot c_{\mathrm{ref}} + 10^{-9}$ thay vì một dung sai tuyệt đối cố định.
+
+\section{Phát biểu bài toán tối ưu đường đi}
+\textbf{Bài toán P1 (Đường ngắn nhất trên lưới 8-liên thông).} Cho đồ thị $G = (V, E, c)$ và cặp đỉnh $(s, t) \in V \times V$. Gọi $P_{\mathrm{all}}(s, t)$ là tập các đường đi hợp lệ $P = (v_0, v_1, \dots, v_k)$ thỏa $v_0 = s$, $v_k = t$ và $\{v_{i-1}, v_i\} \in E$ với mọi $i = 1, \dots, k$. Mục tiêu là tìm:
+\begin{equation}
+  P^* = \arg\min_{P \in P_{\mathrm{all}}(s,t)} c(P), \qquad \text{trong đó} \quad c(P) = \sum_{i=1}^{k} c(v_{i-1}, v_i),
+\end{equation}
+hoặc kết luận không tồn tại đường đi nếu tập này rỗng.
+
+\textbf{Bài toán P2 (biến thể \textit{any-angle}, dùng cho \texttt{Theta*}).} Đường đi là một đường gấp khúc có đỉnh tại tâm các ô tự do, sao cho mỗi đoạn thẳng nối $v_{i-1}$ và $v_i$ không cắt qua ô vật cản (có tầm nhìn thẳng). Chi phí là tổng độ dài Euclid các đoạn. Vì mọi đường hợp lệ của P1 đều hợp lệ trong P2 nên $C^*_{\mathrm{P2}} \le C^*_{\mathrm{P1}}$. Đó là lý do \texttt{Theta*} có thể cho \textit{optimality gap} âm khi so với \texttt{A*} trên lưới.
+
+\textbf{Bài toán P3 (quỹ đạo UAV 3D, dùng cho \texttt{SPSO}).} Đầu vào gồm bản đồ độ cao số (DEM) $Z(x,y)$, các vùng cấm hình trụ $\{(c_k, R_k)\}$ và cặp điểm đầu/cuối $s, g \in \mathbb{R}^3$. Biến cần tìm là $N$ điểm trung gian (viết lại thành $N$ vector cầu $(\rho_i, \psi_i, \phi_i)$). Hàm mục tiêu là tổng có trọng số:
+\begin{equation}
+  F = b_1 F_{\mathrm{length}} + b_2 F_{\mathrm{threat}} + b_3 F_{\mathrm{altitude}} + b_4 F_{\mathrm{smooth}},
+\end{equation}
+kèm các ràng buộc độ cao $[h_{\min}, h_{\max}]$, tránh va chạm địa hình/vùng cấm và giới hạn góc rẽ, góc leo $(\phi_{\max}, \psi_{\max})$. Khác với P1, P3 có không gian liên tục và chi phí độ trơn phụ thuộc hai đoạn liên tiếp nên không tách được thành tổng trọng số từng cạnh riêng lẻ. Mô hình cụ thể của P3 được viết ở Chương~\ref{ch:extensions}.
+
+\section{Độ khó tính toán và phạm vi mở rộng}
+Xét độ khó giúp thấy rõ vì sao cùng là ``tìm đường'' nhưng lợi thế giữa \texttt{A*} và metaheuristic lại khác hẳn nhau giữa P1 và P3.
+
+\textbf{Mệnh đề 1 (P1 thuộc lớp P).} \textit{Bài toán quyết định ``có tồn tại đường $s \to t$ trong $G$ với $c(P) \le K$ hay không'' trên đồ thị có trọng số không âm thuộc lớp \textbf{P}.}
+
+\textit{Chứng minh.} Thuật toán Dijkstra cài với heap nhị phân tìm được $d(s,t)$ trong thời gian $O(|E|\log|V|)$ (và $O(|E| + |V|\log|V|)$ với heap Fibonacci \cite{fredman1987,cormen2009}). Chỉ cần so sánh $d(s,t)$ với $K$. Trên lưới, $|E| = \Theta(|V|)$ nên thời gian là $O(|V|\log|V|) = O(HW\log(HW))$, tức đa thức theo kích thước đầu vào.
+
+Tương tự, bài toán P2 trên tập vật cản đa giác trong mặt phẳng 2D cũng thuộc lớp \textbf{P} thông qua xây dựng đồ thị tầm nhìn (\textit{visibility graph}) \cite{lee1978}.
+
+\textbf{Mệnh đề 2 (Đường ngắn nhất có ràng buộc tài nguyên -- RCSP -- là NP-hard).} \textit{Giả sử mỗi cạnh $e \in E$ có thêm một trọng lượng không âm $w(e) \ge 0$ (chẳng hạn năng lượng tiêu thụ hoặc mức phơi nhiễm radar). Bài toán quyết định ``có tồn tại đường $s \to t$ thỏa mãn đồng thời $c(P) \le C$ và $w(P) \le B$ hay không'' là \textbf{NP-complete} \cite{garey1979} (bài toán ND30).}
+
+\textit{Phác thảo quy dẫn từ PARTITION.} Cho tập số nguyên dương $a_1, \dots, a_n$ có tổng $S$. Ta dựng chuỗi đỉnh $u_0, \dots, u_n$; giữa mỗi cặp $(u_{i-1}, u_i)$ có hai lối đi song song (mỗi lối chia qua một đỉnh trung gian để tạo đơn đồ thị):
+\begin{itemize}
+  \item Lối ``chọn'': chi phí $a_i$, trọng lượng $0$;
+  \item Lối ``bỏ'': chi phí $0$, trọng lượng $a_i$.
+\end{itemize}
+Mỗi đường $u_0 \to u_n$ ứng với một tập con $I \subseteq \{1,\dots,n\}$ thỏa $c(P) = \sum_{i\in I} a_i$ và $w(P) = S - c(P)$. Đặt $C = B = S/2$, tồn tại đường hợp lệ khi và chỉ khi tồn tại tập con $I$ có tổng đúng bằng $S/2$, tức thực thể PARTITION có nghiệm. Phép dựng chạy trong thời gian đa thức, và một lời giải cho trước có thể kiểm tra trong thời gian tuyến tính nên bài toán thuộc \textbf{NP}.
+
+Mặc dù RCSP chỉ là NP-hard theo nghĩa yếu (vẫn tồn tại quy hoạch động giả đa thức $O(|E|\cdot B)$), việc thêm chỉ một ràng buộc tài nguyên đã phá vỡ tính tối ưu con đơn giản: nhãn tại mỗi đỉnh không còn là một số vô hướng mà trở thành tập Pareto các cặp $(c,w)$.
+
+Với bài toán UAV 3D (P3), độ khó còn tăng thêm do ba kết quả cổ điển sau:
+\begin{itemize}
+  \item Tìm đường ngắn nhất 3D giữa các vật cản đa diện là \textbf{NP-hard} \cite{canny1987}, trái ngược với trường hợp 2D thuộc \textbf{P}.
+  \item Tập nghiệm Pareto của bài toán đường đi hai tiêu chí có thể có kích thước \textbf{hàm mũ} theo $|V|$ \cite{hansen1980}, khiến việc liệt kê toàn bộ trở nên bất khả thi.
+  \item Nếu rời rạc hóa để chạy \texttt{A*} dưới ràng buộc góc rẽ và góc leo, trạng thái phải mở rộng thành $(x, y, z, \phi, \psi)$, làm kích thước đồ thị bùng nổ theo tích độ phân giải không gian ba chiều và các chiều góc.
+\end{itemize}
+
+\textbf{Tóm lại cho báo cáo.} P1 (benchmark MovingAI) nằm trong lớp \textbf{P} và \texttt{A*} tìm được nghiệm tối ưu rất nhanh, nên metaheuristic khó thắng về cả thời gian lẫn chất lượng trên lưới 2D tĩnh. Ngược lại, ở các bài toán liên tục, đa mục tiêu và nhiều ràng buộc như P3, metaheuristic như \texttt{SPSO} dễ áp dụng và thực tế hơn. Ý này khớp với định lý No Free Lunch \cite{nfl}.

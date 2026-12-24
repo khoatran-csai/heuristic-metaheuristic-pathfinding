@@ -1,0 +1,29 @@
+\chapter{Giới Thiệu}
+\label{ch:introduction}
+
+\section{Đặt vấn đề}
+Tìm đường đi ngắn nhất từ điểm xuất phát đến điểm đích là bài toán quen thuộc trong robot di động, trò chơi điện tử và điều khiển phương tiện bay không người lái (UAV). Nhìn chung có hai cách giải thường gặp:
+\begin{enumerate}
+  \item Tìm kiếm heuristic trên đồ thị như \texttt{A*} \cite{hart1968astar}, \texttt{Theta*} \cite{daniel2010theta} hay \texttt{JPS}. Nhóm này chạy tất định, tận dụng trực tiếp cấu trúc đồ thị hoặc khoảng cách hình học, nên thường chứng minh được tính đầy đủ và tối ưu.
+  \item Metaheuristic như \texttt{ACO}, \texttt{GA} hoặc \texttt{PSO}. Nhóm này dựa trên tìm kiếm ngẫu nhiên theo quần thể, dễ áp dụng cho hàm mục tiêu phức tạp và không gian liên tục, nhưng thường không đảm bảo tìm ra nghiệm tối ưu trong thời gian hữu hạn.
+\end{enumerate}
+
+Báo cáo này so sánh hai hướng tiếp cận trên cùng một bài toán chuẩn, để xem khi nào thuật toán tất định hiệu quả hơn và khi nào metaheuristic có lý do để dùng.
+
+\section{Mục tiêu và câu hỏi nghiên cứu}
+Nhóm đặt ra ba câu hỏi chính khi làm đề tài:
+\begin{enumerate}
+  \item Trên bộ benchmark lưới 2D MovingAI \cite{sturtevant2012} (hai họ bản đồ \textit{Room} và \textit{Random}), các thuật toán \texttt{A*}, \texttt{Theta*}, \texttt{ACO} và bản lai \texttt{Hybrid A*--ACO} khác nhau ra sao về tỷ lệ thành công, độ dài đường đi, độ lệch so với \texttt{A*}, thời gian chạy, bộ nhớ và độ mượt của đường đi?
+  \item Khi kích thước bản đồ $|V| = H \times W$ tăng dần từ $32^2$ lên $512^2$, thời gian chạy thực tế và kết quả profiling có khớp với phân tích độ phức tạp lý thuyết hay không?
+  \item Vì sao \texttt{Theta*} thường cho đường ngắn hơn \texttt{A*} nhưng vẫn không đảm bảo là đường ngắn nhất trong mặt phẳng liên tục? Khi chuyển sang bài toán quỹ đạo UAV 3D nhiều ràng buộc \cite{phung2021}, ưu thế của hai nhóm thuật toán thay đổi thế nào?
+\end{enumerate}
+
+\section{Phạm vi và đóng góp của nhóm}
+Phần chính của báo cáo xét bài toán tìm đường trên lưới 2D 8 hướng theo chuẩn MovingAI (không cắt góc tường). Ngoài ra nhóm làm thêm hai phần mở rộng: bản lai \texttt{Hybrid A*--ACO} trên lưới 2D và bài toán tìm đường bay UAV 3D trên bản đồ độ cao số (DEM) bằng \texttt{SPSO}.
+
+Các phần nhóm tự xây dựng trong đồ án gồm giao diện chung (\texttt{BaseEnvironment}, \texttt{BasePlanner}, \texttt{PlanResult}) để chạy và đo các thuật toán trên cùng một chuẩn; mã nguồn tự cài cho \texttt{A*}, \texttt{Theta*}, \texttt{ACO}, \texttt{Hybrid A*--ACO} và \texttt{SPSO-3D}; phần phân tích lý thuyết (độ khó bài toán, tính chất \texttt{A*}, phản ví dụ \texttt{Theta*}, hội tụ \texttt{ACO} và định lý No Free Lunch); cùng bộ script thực nghiệm tách tập \textit{tuning}/\textit{test}, cố định seed và kiểm định Wilcoxon/Holm. Các thuật toán lõi đều có kiểm thử tự động bằng \texttt{pytest}.
+
+\section{Bố cục báo cáo}
+Chương~\ref{ch:problem} mô hình hóa các bài toán P1 (lưới 2D), P2 (\textit{any-angle}), P3 (UAV 3D) và giải thích sự khác biệt giữa lớp \textbf{P} và \textbf{NP-hard}. Chương~\ref{ch:algorithms} trình bày cách hoạt động, mã giả, cài đặt và kiểm thử của \texttt{A*}, \texttt{Theta*} và \texttt{ACO}. Chương~\ref{ch:theory} chứa phần chứng minh lý thuyết cho \texttt{A*}, phân tích độ phức tạp và phản ví dụ cho \texttt{Theta*}, cùng phân tích hội tụ cho \texttt{ACO}.
+
+Chương 5 báo cáo kết quả thực nghiệm, scaling $\log\text{--}\log$, profiling và ablation trên hai họ bản đồ MovingAI. Chương~\ref{ch:extensions} trình bày hai mở rộng là \texttt{Hybrid A*--ACO} và \texttt{SPSO} cho UAV 3D. Chương~\ref{ch:conclusion} tổng hợp kết luận, hạn chế và hướng làm tiếp. Cuối cùng là ba phụ lục về phân công (Phụ lục A), khai báo dùng AI (Phụ lục~\ref{app:ai}) và hướng dẫn tái lập (Phụ lục~\ref{app:reproducibility}).
