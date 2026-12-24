@@ -425,6 +425,7 @@ else:
     \item Mỗi hạt gồm $N$ đoạn bay mã hóa bằng $3N$ biến cầu $(\rho_i, \psi_i, \phi_i)$:
       \[p_i = p_{i-1} + \rho_i(\cos\psi_i\cos\phi_i,\;\cos\psi_i\sin\phi_i,\;\sin\psi_i).\]
     \item \textbf{Ràng buộc cứng} (kiểm tra trên mọi đoạn, kể cả đoạn cuối tới đích): biên XY, độ cao $[h_{\min}, h_{\max}]$ (xét cực trị trong từng ô DEM), vùng cấm trụ nới rộng $C_k = R_k + D$, góc leo/rẽ $\le 45^\circ$.
+    \item \textbf{Ưu thế của tọa độ cầu:} góc leo $\psi_i$ và hướng bay $\phi_i$ là biến tìm kiếm nên được chặn trực tiếp; mọi đoạn trung gian luôn tiến về phía đích.
   \end{itemize}
 \end{frame}
 
@@ -481,12 +482,45 @@ else:
   {\footnotesize Hình chiếu XY trên 3 terrain test (trái) và quỹ đạo 3D đại diện trên terrain 101 (phải).}
 \end{frame}
 
+\begin{frame}{Tọa độ cầu so với tọa độ Đề-các và DEM thật}
+  \speaker{Nguyễn Võ Thái Triều (TV5)}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \small
+      \textbf{Cùng ngân sách, 3 terrain $\times$ 30 seed:}
+      \vspace{0.2em}
+
+      \footnotesize
+      \begin{tabular}{lrr}
+        \toprule
+        Khởi tạo & Cầu khả thi & Đề-các khả thi \\
+        \midrule
+        Hỗn hợp & 90/90 & 90/90 \\
+        Đều & \textbf{90/90} & \textbf{0/90} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.3em}
+      \small
+      \begin{itemize}
+        \item Khởi tạo hỗn hợp: tọa độ cầu có $F$ thấp hơn trên cả 3 terrain ($p_H < 0.02$).
+        \item \textbf{Kịch bản 3 của bài báo}, DEM đảo Christmas: \texttt{SPSO} 30/30, PSO Đề-các 0/30 (100 hạt).
+        \item \textbf{Vì sao không dùng \texttt{A*} 3D:} trạng thái $(x,y,z,\phi,\psi)$ lên tới $7.4\times 10^9$ ở kịch bản này.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{spso_paper_path.png}
+      {\footnotesize Đường \texttt{SPSO} 100 hạt trên DEM thật.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \begin{frame}{Kết luận, hạn chế và tái lập}
   \speaker{Nguyễn Võ Thái Triều (TV5)}
   \begin{itemize}
     \item \textbf{Kết luận:} trên MovingAI 2D, \texttt{A*} và \texttt{Theta*} đạt 100\% và nhanh hơn hẳn \texttt{ACO}/\texttt{Hybrid}; trên UAV 3D nhiều ràng buộc phi tuyến, \texttt{SPSO} xử lý trực tiếp miền liên tục và đạt 270/270 nghiệm hợp lệ.
-    \item \textbf{Hạn chế:} benchmark 2D cắt về $128\times 128$ (ngân sách ACO nhỏ); LOS Bresenham bất đối xứng 2.8\%; UAV mới thử 3 DEM nhân tạo, chưa có baseline \texttt{A*} 3D cùng hàm mục tiêu.
-    \item \textbf{Tái lập:} mã nguồn đã tích hợp trên \texttt{main} (\texttt{16df6dc}), \textbf{45/45} test \texttt{pytest} pass (0 skip).
+    \item \textbf{Hạn chế:} benchmark 2D cắt về $128\times 128$ (ngân sách ACO nhỏ); LOS Bresenham bất đối xứng 2.8\%; 26/27 cấu hình ACO hòa nhau khi tuning; UAV mới thử 3 DEM nhân tạo và 1 kịch bản DEM thật, chưa có baseline \texttt{A*} 3D cùng hàm mục tiêu.
+    \item \textbf{Tái lập:} chạy lại toàn dự án từ bản clone sạch bằng một lệnh. Benchmark 2D trùng \textbf{1,240/1,240} lượt, \texttt{SPSO} trùng \textbf{267/270} lượt; \textbf{59/59} test pass.
   \end{itemize}
 \end{frame}
 
