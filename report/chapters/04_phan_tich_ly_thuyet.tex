@@ -89,6 +89,7 @@ Bảng~\ref{tab:guarantees} tổng hợp phân loại đảm bảo lý thuyết 
 \caption{Phân loại mức đảm bảo lý thuyết của các thuật toán trong đề tài.}
 \label{tab:guarantees}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccl}
 \toprule
 Thuật toán & Đầy đủ & Tối ưu & Ghi chú \\
@@ -96,13 +97,13 @@ Thuật toán & Đầy đủ & Tối ưu & Ghi chú \\
 \texttt{A*} (Octile, P1) & Có & Có (trên lưới) & Định lý 1--3; mỗi đỉnh mở rộng $\le 1$ lần \\
 Dijkstra ($h = 0$) & Có & Có (P1) & Mở rộng nhiều đỉnh hơn \texttt{A*} \\
 \texttt{Theta*} (P2) & Có & Không (heuristic) & Xem phản ví dụ tại Mục~\ref{sec:cex} \\
-\texttt{ACO} (MMAS, $\tau_{\min} > 0$) & Theo xác suất & Tiệm cận ($t \to \infty$) & Xem Mục 4.3 (TV3) \\
+\texttt{ACO} (MMAS, $\tau_{\min} > 0$) & Theo xác suất & Tiệm cận ($t \to \infty$) & Xem Mục 4.3 \\
 \texttt{SPSO} (P3) & Không bảo đảm & Không bảo đảm & Metaheuristic trên không gian liên tục \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\textbf{Kiểm chứng thực nghiệm lý thuyết (8 bản đồ MovingAI $512 \times 512$).} Kết quả chạy kịch bản \texttt{theory/scripts/verify\_tv1\_theory.py} (Python 3.11, macOS arm64, \texttt{allow\_corner\_cutting=False}) được tổng hợp trong Bảng~\ref{tab:tv1-verify}. Ngoài ra, kiểm chứng Bổ đề 1 trên lưới trống $25 \times 25$ cho sai lệch lớn nhất $3.55 \times 10^{-15}$.
+\textbf{Kiểm chứng thực nghiệm lý thuyết (8 bản đồ MovingAI $512 \times 512$).} Kết quả chạy kịch bản \path{scripts/verify_tv1_theory.py} (Python 3.11, macOS arm64, \texttt{allow\_corner\_cutting=False}) được tổng hợp trong Bảng~\ref{tab:tv1-verify}. Ngoài ra, kiểm chứng Bổ đề 1 trên lưới trống $25 \times 25$ cho sai lệch lớn nhất $3.55 \times 10^{-15}$.
 
 \begin{table}[H]
 \centering
@@ -205,13 +206,14 @@ Vì vậy phép thử $\mathrm{LOS}(S, G)$ không bao giờ được thực hi�
 \label{sec:theta-vis}
 Phản ví dụ chỉ cho thấy \texttt{Theta*} có thể không tối ưu. Để biết mức lệch thường gặp, nhóm so \texttt{Theta*} và \texttt{A*} với $C^*_{\mathrm{vis}}$ trên bản đồ tự sinh nhỏ. Dựng $G_{\mathrm{vis}}$ đầy đủ tốn $O(|V|^2)$ lần kiểm tra LOS nên chỉ khả thi với lưới nhỏ, và MovingAI không cung cấp mốc này.
 
-\textbf{Thiết lập.} Hai họ bản đồ có cố định seed: lưới ngẫu nhiên mật độ $0.2$, và lưới phòng--cửa (tường cách đều, mỗi đoạn tường có một cửa rộng 2 ô). Mỗi họ có hai kích thước $16 \times 16$ và $24 \times 24$; mỗi kích thước 10 bản đồ, mỗi bản đồ 5 cặp đầu--cuối cùng thành phần liên thông, cách nhau ít nhất $n/3$ theo Octile. Tổng cộng $200$ cặp. Thí nghiệm dùng script riêng của TV2 (\texttt{run\_thetastar\_report.py}) với cùng thuật toán Bresenham, quy tắc không cắt góc và phép nới lỏng \texttt{Theta*} như mã của nhóm. Gap được tính là $100\,(C - C^*_{\mathrm{vis}})/C^*_{\mathrm{vis}}$ (\%).
+\textbf{Thiết lập.} Hai họ bản đồ có cố định seed: lưới ngẫu nhiên mật độ $0.2$, và lưới phòng--cửa (tường cách đều, mỗi đoạn tường có một cửa rộng 2 ô). Mỗi họ có hai kích thước $16 \times 16$ và $24 \times 24$; mỗi kích thước 10 bản đồ, mỗi bản đồ 5 cặp đầu--cuối cùng thành phần liên thông, cách nhau ít nhất $n/3$ theo Octile. Tổng cộng $200$ cặp. Thí nghiệm dùng script riêng (\texttt{run\_thetastar\_report.py}) với cùng thuật toán Bresenham, quy tắc không cắt góc và phép nới lỏng \texttt{Theta*} như mã của nhóm. Gap được tính là $100\,(C - C^*_{\mathrm{vis}})/C^*_{\mathrm{vis}}$ (\%).
 
 \begin{table}[H]
 \centering
 \small
 \caption{Gap của \texttt{Theta*} so với tối ưu đồ thị tầm nhìn $C^*_{\mathrm{vis}}$ trên bản đồ tự sinh (50 cặp mỗi dòng); cột cuối là gap trung bình của \texttt{A*} so với cùng mốc.}
 \label{tab:theta-vis}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llrrrrrr}
 \toprule
 Bản đồ & $n$ & Số cặp & TB (\%) & Trung vị (\%) & Max (\%) & Số cặp gap $>0$ & TB của \texttt{A*} (\%) \\
@@ -221,7 +223,7 @@ Ngẫu nhiên & 24 & 50 & 1.055 & 0.954 & 4.430 & 43 & 5.173 \\
 Phòng--cửa & 16 & 50 & 0.583 & 0.233 & 2.584 & 28 & 5.290 \\
 Phòng--cửa & 24 & 50 & 0.406 & 0.137 & 1.644 & 31 & 5.549 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \textbf{Kết quả.} Trên $200$ cặp, gap của \texttt{Theta*} có trung bình $0.709\%$, trung vị $0.404\%$ và lớn nhất $5.505\%$; $128/200$ cặp có gap dương, tức không đạt $C^*_{\mathrm{vis}}$. Với cùng mốc, \texttt{A*} có gap trung bình $4.968\%$ và $190/200$ cặp có gap dương. Như vậy \texttt{Theta*} gần mức tối ưu theo mô hình LOS hơn \texttt{A*} nhiều, nhưng không tối ưu ở phần lớn số cặp, đúng như phản ví dụ ở Mục~\ref{sec:cex}. Script cũng kiểm tra rằng không cặp nào có $C_{\mathrm{Theta*}} < C^*_{\mathrm{vis}}$, khớp với bất đẳng thức ở Mục~\ref{sec:theta-theory}.
@@ -261,8 +263,8 @@ Trong bài báo năm 2002 \cite{stutzledorigo}, Stützle và Dorigo chứng minh
 Gọi $P^*(t)$ là xác suất thuật toán tìm thấy nghiệm tối ưu ít nhất một lần trong $t$ thế hệ đầu tiên. Khi đó:
 \[\lim_{t \to \infty} P^*(t) = 1.\]
 
-Lập luận chính: nhờ điều kiện $\tau(v) \ge \tau_{\min} > 0$, xác suất một con kiến dựng đúng nghiệm tối ưu $s^*$ tại thế hệ $t$ luôn lớn hơn một hằng số dương $\hat{p} > 0$ (phụ thuộc vào $\tau_{\min}/\tau_{\max}$, $\eta_{\min}/\eta_{\max}$ và độ dài đường $n$):
-\[p(s^*) \ge \hat{p} = \left(\frac{\tau_{\min}^\alpha \cdot \eta_{\min}^\beta}{(n-1)\,\tau_{\max}^\alpha \cdot \eta_{\max}^\beta}\right)^n > 0.\]
+Lập luận chính: nhờ điều kiện $\tau(v) \ge \tau_{\min} > 0$, xác suất một con kiến dựng đúng nghiệm tối ưu $s^*$ tại thế hệ $t$ luôn lớn hơn một hằng số dương $\hat{p} > 0$. Với quy tắc chọn bước của \texttt{ACOPlanner}, mỗi bước đi vào nhánh Roulette với xác suất $1 - q_0$, mỗi ô có tối đa $8$ ứng viên và chi phí bước $c(u,v) \le \sqrt{2}$. Do đó, nếu $q_0 < 1$ và số bước $n$ của $s^*$ không vượt quá giới hạn $S$:
+\[p(s^*) \ge \hat{p} = \left((1 - q_0)\,\frac{\tau_{\min}^\alpha \, (\eta_{\min}/\sqrt{2})^\beta}{8\,\tau_{\max}^\alpha \, \eta_{\max}^\beta}\right)^{n} > 0.\]
 Vì vậy xác suất sau $t$ thế hệ vẫn chưa thấy $s^*$ không vượt quá $(1 - \hat{p})^t$. Khi $t \to \infty$, do $0 < 1 - \hat{p} < 1$ nên $(1 - \hat{p})^t \to 0$, suy ra $P^*(t) \ge 1 - (1 - \hat{p})^t \to 1$.
 
 Kết quả này cho thấy thuật toán không bị khóa cứng vĩnh viễn ở cực trị địa phương khi có $\tau_{\min} > 0$, nhưng \textbf{không} đưa ra cận thời gian đa thức: số thế hệ $t$ cần thiết có thể rất lớn theo kích thước bài toán. Khi chạy với ngân sách hữu hạn (như $T=6, m=4$ ở Chương 5), \texttt{ACO} vẫn dễ thất bại trên các bản đồ phòng kín.

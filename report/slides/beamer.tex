@@ -305,7 +305,7 @@ else:
     \item \textbf{Biểu diễn (\texttt{aco.py}):} lưu pheromone $\tau(v)$ và heuristic $\eta(v) = 1/(h_{\mathrm{octile}}(v,g)+1)$ trên từng ô tự do (ô tường $= 0$); độ hấp dẫn $w(v) = \tau(v)^\alpha (\eta(v)/c(u,v))^\beta$.
     \item \textbf{Chuyển trạng thái (ACS) \& ngõ cụt:} xác suất $q_0$ chọn $\arg\max w(v)$, xác suất $1-q_0$ quay Roulette; dùng \texttt{visited} (gồm cả \texttt{start}) và quay lui bằng \texttt{stack}.
     \item \textbf{Cập nhật MMAS:} bay hơi $(1-\rho)$, bồi mùi $1/C$ lên nghiệm tốt nhất toàn cục (hoặc thế hệ), kẹp ô tự do trong $[\tau_{\min}, \tau_{\max}]$.
-    \item \textbf{Bản lai \texttt{HybridAStarACOPlanner}:} ghi đè $\eta$ bằng \textbf{Dijkstra ngược từ đích} ($D^*(v,g)$ có xét tường). Trên \textit{Room}, tỷ lệ thành công tăng \textbf{44.67\% $\to$ 55.33\%} (đổi lại runtime 214 $\to$ 512 ms).
+    \item \textbf{Bản lai \texttt{HybridAStarACOPlanner}:} ghi đè $\eta$ bằng \textbf{Dijkstra ngược từ đích} ($D^*(v,g)$ có xét tường). Trên \textit{Room}, tỷ lệ thành công tăng \textbf{44.67\% $\to$ 55.33\%} (đổi lại runtime 191 $\to$ 394 ms).
   \end{itemize}
 \end{frame}
 
@@ -341,15 +341,15 @@ else:
     \toprule
     Họ & Thuật toán & Success (\%) & Median Cost $[Q_1,Q_3]$ & Gap (\%) & Runtime (ms) & Nodes / Eval \\
     \midrule
-    Room & \texttt{A*} & 100.00 & 51.11 $[27.35, 74.88]$ & 0.00 & 6.77 & 316.5 \\
-    Room & \texttt{Theta*} & 100.00 & 47.75 $[26.54, 71.74]$ & $-4.13$ & 25.77 & 329.5 \\
-    Room & \texttt{ACO} & 44.67 & 36.36 $[16.06, 75.51]$ & 46.46 & 214.40 & 24 \\
-    Room & \texttt{Hybrid} & 55.33 & 41.07 $[16.83, 81.32]$ & 53.26 & 512.27 & 24 \\
+    Room & \texttt{A*} & 100.00 & 51.11 $[27.35, 74.88]$ & 0.00 & 5.68 & 316.5 \\
+    Room & \texttt{Theta*} & 100.00 & 47.75 $[26.54, 71.74]$ & $-4.13$ & 23.84 & 329.5 \\
+    Room & \texttt{ACO} & 44.67 & 36.36 $[16.06, 75.51]$ & 46.46 & 191.14 & 24 \\
+    Room & \texttt{Hybrid} & 55.33 & 41.07 $[16.83, 81.32]$ & 53.26 & 394.20 & 24 \\
     \midrule
-    Random & \texttt{A*} & 100.00 & 50.71 $[27.11, 75.27]$ & 0.00 & 4.66 & 124.0 \\
-    Random & \texttt{Theta*} & 100.00 & 49.48 $[25.69, 72.77]$ & $-3.14$ & 11.53 & 185.5 \\
-    Random & \texttt{ACO} & 52.00 & 40.24 $[15.00, 66.91]$ & 56.34 & 263.43 & 24 \\
-    Random & \texttt{Hybrid} & 52.33 & 38.24 $[15.00, 68.38]$ & 48.02 & 536.08 & 24 \\
+    Random & \texttt{A*} & 100.00 & 50.71 $[27.11, 75.27]$ & 0.00 & 2.07 & 124.0 \\
+    Random & \texttt{Theta*} & 100.00 & 49.48 $[25.69, 72.77]$ & $-3.14$ & 8.28 & 185.5 \\
+    Random & \texttt{ACO} & 52.00 & 40.24 $[15.00, 66.91]$ & 56.34 & 160.85 & 24 \\
+    Random & \texttt{Hybrid} & 52.33 & 38.24 $[15.00, 68.38]$ & 48.02 & 340.46 & 24 \\
     \bottomrule
   \end{tabular}
   \vspace{0.5em}
@@ -363,8 +363,8 @@ else:
 \begin{frame}{Trực quan đường đi trên Room và Random}
   \speaker{Trần Đăng Khoa (TV4)}
   \centering
-  \includegraphics[width=0.44\textwidth]{room_paths.png}\hspace{0.04\textwidth}%
-  \includegraphics[width=0.44\textwidth]{random_paths.png}
+  \includegraphics[width=0.41\textwidth]{room_paths.png}\hspace{0.04\textwidth}%
+  \includegraphics[width=0.41\textwidth]{random_paths.png}
   \vspace{0.3em}
   {\footnotesize Minh họa đường đi của các thuật toán trên họ \textit{Room} (trái) và \textit{Random} (phải).}
 \end{frame}
@@ -377,7 +377,7 @@ else:
       \textbf{Wilcoxon--Holm (24 phép so sánh, mức $0.05$):}
       \begin{itemize}
         \item \textbf{Cost:} 0/12 cặp có $p_{\mathrm{Holm}} < 0.05$ (số cặp instance đủ mẫu chung của \texttt{ACO}/\texttt{Hybrid} nhỏ, $n=6\text{--}7$).
-        \item \textbf{Runtime:} \textbf{10/12 cặp} có $p_{\mathrm{Holm}} < 0.05$ (\texttt{A*} nhanh hơn rõ rệt so với \texttt{Theta*}, \texttt{ACO}, \texttt{Hybrid}).
+        \item \textbf{Runtime:} \textbf{10/12 cặp} có $p_{\mathrm{Holm}} < 0.05$ (\texttt{A*} nhanh hơn \texttt{ACO}, \texttt{Hybrid} ở cả 2 họ; hơn \texttt{Theta*} trên \textit{Random}, còn \textit{Room} $p_{\mathrm{Holm}} = 0.070$).
         \item Lưu ý: cost chỉ tính trên lần thành công, runtime tính cả lần không tìm được đường.
       \end{itemize}
     \end{column}
@@ -396,20 +396,20 @@ else:
     \begin{column}{0.50\textwidth}
       \centering
       \includegraphics[width=\textwidth]{scaling_loglog.png}
-      {\footnotesize Hệ số góc: \texttt{A*} $1.097$, \texttt{Theta*} $1.065$, \texttt{ACO} $0.243$, \texttt{Hybrid} $0.276$.}
+      {\footnotesize Hệ số góc: \texttt{A*} $1.135$, \texttt{Theta*} $1.135$, \texttt{ACO} $0.005$, \texttt{Hybrid} $0.239$.}
     \end{column}
     \begin{column}{0.47\textwidth}
       \small
       \textbf{Nút cổ chai (\texttt{cProfile}, map $64\times 64$):}
       \begin{itemize}
-        \item \texttt{A*}: \texttt{get\_neighbors} (32.43 ms)
-        \item \texttt{Theta*}: \texttt{has\_line\_of\_sight} (67.48 ms)
-        \item \texttt{ACO}: \texttt{\_select\_next\_node} (161.69 ms)
-        \item \texttt{Hybrid}: \texttt{\_select\_next\_node} (177.04 ms)
+        \item \texttt{A*}: \texttt{get\_neighbors} (46.79 ms)
+        \item \texttt{Theta*}: \texttt{has\_line\_of\_sight} (67.10 ms)
+        \item \texttt{ACO}: \texttt{\_select\_next\_node} (219.88 ms)
+        \item \texttt{Hybrid}: \texttt{\_select\_next\_node} (171.71 ms)
       \end{itemize}
       \vspace{0.3em}
       \textbf{Ablation (tuning, 27 cấu hình):}
-      Mọi cấu hình đạt 50.0\% success; chốt $(\alpha,\beta,\rho)=(1,4,0.3)$ theo tiêu chí success $\to$ median cost $\to$ runtime.
+      Mọi cấu hình đạt 50.0\% success; bảng test giữ $(\alpha,\beta,\rho)=(1,4,0.3)$ đã công bố (lần khảo sát lại chọn $(2,4,0.1)$).
     \end{column}
   \end{columns}
 \end{frame}

@@ -28,12 +28,17 @@
 \usepackage{setspace}
 \usepackage{titlesec}
 \usepackage{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
 
 \setstretch{1.2}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em}
 \setlist[itemize]{topsep=0.25em,itemsep=0.2em}
 \setlist[enumerate]{topsep=0.25em,itemsep=0.2em}
+% Cho phép giãn khoảng trắng để hạn chế dòng tràn lề
+\setlength{\emergencystretch}{3em}
 
 \newcommand{\TenDonViChuong}{CHƯƠNG}
 \titleformat{\chapter}[display]

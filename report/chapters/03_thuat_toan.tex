@@ -57,7 +57,7 @@ Nhóm viết 4 unit test cho \texttt{A*} trong \texttt{tests/test\_core.py} (ki�
 \texttt{Theta*} \cite{nash2007theta,daniel2010theta} là thuật toán tìm đường \textit{any-angle} trên lưới. Thay vì giới hạn các cạnh đường đi chỉ theo 8 hướng lưới ($0^\circ, 45^\circ, 90^\circ, \dots$) như \texttt{A*}, \texttt{Theta*} cho phép cha của một đỉnh là tổ tiên nằm xa hơn miễn là giữa hai đỉnh có tầm nhìn thẳng không bị vật cản che khuất.
 
 \subsection{Line-of-Sight và Bresenham}
-Thuật toán Bresenham \cite{bresenham1965} duyệt qua các ô nguyên nằm trên đoạn thẳng nối từ ô $u=(r_0, c_0)$ tới ô $v=(r_1, c_1)$ chỉ bằng phép cộng số nguyên. Hàm \texttt{has\_line\_of\_sight(grid\_map, u, v)} trong \texttt{src/env/line\_of\_sight.py} trả về \texttt{True} khi:
+Thuật toán Bresenham \cite{bresenham1965} duyệt qua các ô nguyên nằm trên đoạn thẳng nối từ ô $u=(r_0, c_0)$ tới ô $v=(r_1, c_1)$ chỉ bằng phép cộng số nguyên. Hàm \path{has_line_of_sight(grid_map,u,v)} trong \path{src/env/line_of_sight.py} trả về \texttt{True} khi:
 \begin{enumerate}
   \item Cả hai đầu mút $u, v$ đều hợp lệ (nằm trong biên lưới và không phải vật cản).
   \item Mọi ô đi qua trên đường Bresenham từ $u$ đến $v$ đều là ô tự do.
@@ -65,7 +65,7 @@ Thuật toán Bresenham \cite{bresenham1965} duyệt qua các ô nguyên nằm t
 \end{enumerate}
 Hàm thoát sớm ngay khi gặp ô bị chặn đầu tiên và chỉ sử dụng $O(1)$ bộ nhớ phụ.
 
-\textbf{Kiểm tra hình học chính xác.} Để kiểm tra LOS có để lọt trường hợp cắt tường hay không, chương trình so \texttt{has\_line\_of\_sight} với phép thử chính xác dùng số hữu tỉ (\texttt{fractions.Fraction}): đoạn thẳng mở nối hai tâm ô có đi vào phần trong của ô tường nào không. Trên $554{,}132$ cặp có thứ tự (100 lưới ngẫu nhiên $10 \times 10$, mật độ tường $0.25$):
+\textbf{Kiểm tra hình học chính xác.} Để kiểm tra LOS có để lọt trường hợp cắt tường hay không, chương trình so \path{has_line_of_sight} với phép thử chính xác dùng số hữu tỉ (\texttt{fractions.Fraction}): đoạn thẳng mở nối hai tâm ô có đi vào phần trong của ô tường nào không. Trên $554{,}132$ cặp có thứ tự (100 lưới ngẫu nhiên $10 \times 10$, mật độ tường $0.25$):
 \begin{itemize}
   \item \textbf{0} cặp bị chấp nhận nhầm dù cắt qua tường (LOS có tính bảo thủ).
   \item \textbf{64,750} cặp ($11.7\%$) bị từ chối dù đoạn thẳng không vào phần trong tường, vì đi chạm góc hoặc lọt qua khe giữa hai tường chéo.
@@ -84,7 +84,7 @@ Hàm thoát sớm ngay khi gặp ô bị chặn đầu tiên và chỉ sử dụ
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.95\textwidth}
-\small
+\footnotesize
 \begin{verbatim}
 _update_vertex(u, v, step_cost):
  1  parent_u <- parent[u]
@@ -100,7 +100,7 @@ _update_vertex(u, v, step_cost):
                     next(counter), v))
 \end{verbatim}
 \end{minipage}
-\caption{Phép nới lỏng \texttt{\_update\_vertex} của Basic \texttt{Theta*} trong \texttt{src/planners/thetastar.py}.}
+\caption[Phép nới lỏng đỉnh của Basic \texttt{Theta*}]{Phép nới lỏng \texttt{\_update\_vertex} của Basic \texttt{Theta*} trong \texttt{src/planners/thetastar.py}.}
 \label{fig:theta-pseudo}
 \end{figure}
 

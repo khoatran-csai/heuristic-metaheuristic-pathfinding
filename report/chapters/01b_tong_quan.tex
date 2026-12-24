@@ -1,0 +1,30 @@
+\section{Tổng quan các hướng tiếp cận}
+\label{sec:survey}
+Có thể chia các phương pháp hoạch định đường đi liên quan đến đề tài thành bốn nhóm (Bảng~\ref{tab:survey}).
+
+\textbf{Tìm kiếm tối ưu trên đồ thị.} \texttt{A*} \cite{hart1968astar} thêm heuristic vào Dijkstra; với heuristic consistent, không thuật toán admissible nào cùng thông tin mở rộng ít đỉnh hơn một cách căn bản, sai khác chỉ ở cách phá hòa \cite{dechter1985}. Chất lượng heuristic quyết định hiệu quả \cite{pearl1984}, còn bộ nhớ tăng theo số trạng thái. Kết luận tối ưu chỉ đúng trên đồ thị đã rời rạc hóa, không phải trong mặt phẳng liên tục.
+
+\textbf{Tìm đường \textit{any-angle}.} Đồ thị tầm nhìn cho đường ngắn nhất giữa các vật cản đa giác 2D \cite{lee1978} nhưng tốn kém khi số đỉnh lớn, và không mở rộng được sang 3D, nơi bài toán là NP-hard \cite{canny1987}. \texttt{Theta*} \cite{nash2007theta,daniel2010theta} đổi tính tối ưu lấy chi phí thấp: chỉ kiểm tra tầm nhìn tới cha của đỉnh đang xét.
+
+\textbf{Lấy mẫu ngẫu nhiên và metaheuristic.} Các thuật toán lấy mẫu như RRT* tối ưu tiệm cận trong không gian liên tục \cite{karaman2011}. \texttt{ACO} \cite{aco2006} phù hợp với đồ thị và có kết quả hội tụ theo xác suất \cite{stutzledorigo}; \texttt{SPSO} \cite{phung2021} mã hóa đường bay UAV bằng vector cầu. Điểm chung là linh hoạt với hàm mục tiêu nhiều thành phần, nhưng bảo đảm chỉ mang tính tiệm cận (nếu có) và kết quả phụ thuộc ngân sách, tham số.
+
+\textbf{Phương pháp lai.} Đưa thông tin của tìm kiếm tất định vào metaheuristic, ví dụ kết hợp \texttt{A*} với \texttt{ACO} \cite{hybrida*aco}. Lợi ích đi kèm chi phí tiền xử lý, và nếu phần tất định đã giải được bài toán thì phần ngẫu nhiên khó mang lại thêm giá trị.
+
+\begin{table}[H]
+\centering
+\small
+\caption{So sánh bốn nhóm phương pháp.}
+\label{tab:survey}
+\begin{tabular}{p{3.1cm}p{3.6cm}p{3.7cm}p{3.7cm}}
+\toprule
+Nhóm & Bảo đảm & Điểm mạnh & Hạn chế \\
+\midrule
+Tìm kiếm trên đồ thị & Đầy đủ, tối ưu trên đồ thị & Nhanh, tất định & Bùng nổ trạng thái khi nhiều ràng buộc \\
+\textit{Any-angle} & Tùy thuật toán; \texttt{Theta*} không tối ưu & Đường ngắn và ít gấp khúc hơn & Thêm chi phí kiểm tra tầm nhìn \\
+Lấy mẫu, metaheuristic & Tiệm cận hoặc không có & Không gian liên tục, mục tiêu phức tạp & Nhạy tham số, kết quả ngẫu nhiên \\
+Lai & Phụ thuộc thành phần & Dẫn hướng tìm kiếm tốt hơn & Chi phí tiền xử lý \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét.} So sánh giữa các nhóm dễ thiên lệch nếu khác bộ dữ liệu, khác máy hoặc khác ngân sách; định lý No Free Lunch \cite{nfl} cũng cho thấy không có thuật toán tốt nhất cho mọi bài toán. Vì vậy đề tài so sánh trên cùng giao diện, cùng bộ benchmark chuẩn \cite{sturtevant2012} và cùng seed, và chỉ kết luận trong phạm vi các lớp bài toán đã thử.

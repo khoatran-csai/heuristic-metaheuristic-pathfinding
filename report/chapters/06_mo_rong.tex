@@ -14,7 +14,7 @@ Bản lai \textbf{Hybrid A*--ACO} (\texttt{HybridAStarACOPlanner}) kết hợp t
     0, & \text{nếu } v \text{ là vật cản hoặc không tới được } g.
   \end{cases}
 \end{equation}
-Toàn bộ phần khởi tạo pheromone đồng nhất ($\tau_0 = \tau_{\max}$ trên ô tự do), quy tắc chuyển trạng thái ACS ($q_0$), quay lui và cập nhật MMAS đều được giữ nguyên như \texttt{ACOPlanner}. *(Lưu ý: hướng khởi tạo pheromone không đồng nhất dọc đường $A^*$ được nêu trong một số nghiên cứu \cite{hybrida*aco} nhưng không được áp dụng trong bản hiện thực cuối cùng của nhóm để tránh thiên lệch sớm và dễ cô lập tác động của trường heuristic dẫn đường.)*
+Toàn bộ phần khởi tạo pheromone đồng nhất ($\tau_0 = \tau_{\max}$ trên ô tự do), quy tắc chuyển trạng thái ACS ($q_0$), quay lui và cập nhật MMAS đều được giữ nguyên như \texttt{ACOPlanner}. \textit{Lưu ý:} hướng khởi tạo pheromone không đồng nhất dọc đường $A^*$ được nêu trong một số nghiên cứu \cite{hybrida*aco} nhưng không được áp dụng trong bản hiện thực cuối cùng của nhóm để tránh thiên lệch sớm và dễ cô lập tác động của trường heuristic dẫn đường.
 
 \subsection{Hiện thực và cơ chế bật/tắt guidance}
 Trong hiện thực tại \texttt{src/planners/aco.py}, việc bật/tắt dẫn đường được thực hiện trực tiếp bằng cách chuyển đổi giữa hai lớp cùng giao diện \texttt{BasePlanner}:
@@ -26,13 +26,13 @@ Trong hiện thực tại \texttt{src/planners/aco.py}, việc bật/tắt dẫn
 Để so sánh công bằng với \texttt{ACO} thuần trong Chương 5: cả hai chạy trên cùng tập bản đồ, cùng danh sách hạt giống (\texttt{seed} 42--71), cùng siêu tham số ($\alpha=1, \beta=4, \rho=0.3, q_0=0.2, \tau_{\min}=0.01, \tau_{\max}=10$), cùng ngân sách 4 kiến $\times$ 6 vòng (24 lượt dựng đường kiến), và \textbf{thời gian chạy của \texttt{HybridAStarACOPlanner} đã tính gộp toàn bộ bước Dijkstra ngược tiền xử lý}.
 
 \subsection{Kiểm chứng và đánh giá sau tích hợp}
-Kiểm thử đơn vị \texttt{test\_hybrid\_aco\_uses\_obstacle\_aware\_distances} trong \texttt{tests/test\_core.py} xác nhận $\eta^{\mathrm{hybrid}} = 0$ trên ô vật cản, bằng $1.0$ tại đích và dương trên các ô tự do liên thông.
+Kiểm thử đơn vị \path{test_hybrid_aco_uses_obstacle_aware_distances} trong \path{tests/test_core.py} xác nhận $\eta^{\mathrm{hybrid}} = 0$ trên ô vật cản, bằng $1.0$ tại đích và dương trên các ô tự do liên thông.
 
 Kết quả benchmark chính thức ở Chương 5 (Bảng~\ref{tab:benchmark-results}, 300 lượt test mỗi họ) cho thấy:
 \begin{itemize}
-    \item Trên họ bản đồ nhiều phòng (\textbf{\textit{Room}}): tỷ lệ thành công tăng từ \textbf{44.67\%} (\texttt{ACO}) lên \textbf{55.33\%} (\texttt{Hybrid}), tức cải thiện hơn 10 điểm phần trăm khi có thêm dẫn đường tránh tường.
+    \item Trên họ bản đồ nhiều phòng (\textbf{\textit{Room}}): tỷ lệ thành công tăng từ \textbf{44.67\%} (\texttt{ACO}) lên \textbf{55.33\%} (\texttt{Hybrid}), tức cải thiện hơn 10 điểm phần trăm khi có thêm dẫn đường tránh tường. Tuy nhiên, median gap trên các lượt thành công của \texttt{Hybrid} lại cao hơn \texttt{ACO} ($53.26\%$ so với $46.46\%$); hai giá trị này tính trên hai tập lượt thành công khác nhau.
     \item Trên họ bản đồ vật cản ngẫu nhiên (\textbf{\textit{Random}}): tỷ lệ thành công xấp xỉ nhau (\textbf{52.00\%} so với \textbf{52.33\%}), còn median gap trên các lượt thành công giảm từ $56.34\%$ xuống $48.02\%$.
-    \item \textbf{Đánh đổi về thời gian:} do phải chạy thêm lượt Dijkstra ngược trên toàn lưới ở mỗi lần gọi, median runtime của \texttt{Hybrid} cao hơn \texttt{ACO} thuần (\textbf{512.27 ms} so với \textbf{214.40 ms} trên \textit{Room}; \textbf{536.08 ms} so với \textbf{263.43 ms} trên \textit{Random}; khác biệt có ý nghĩa thống kê trên \textit{Random} với $p_{\mathrm{Holm}} < 0.05$).
+    \item \textbf{Đánh đổi về thời gian:} do phải chạy thêm lượt Dijkstra ngược trên toàn lưới ở mỗi lần gọi, median runtime của \texttt{Hybrid} cao hơn \texttt{ACO} thuần (\textbf{394.20 ms} so với \textbf{191.14 ms} trên \textit{Room}; \textbf{340.46 ms} so với \textbf{160.85 ms} trên \textit{Random}; khác biệt có ý nghĩa thống kê trên \textit{Random} với $p_{\mathrm{Holm}} < 0.05$).
 \end{itemize}
 Như vậy, dẫn đường tránh tường giúp kiến thoát phòng kín tốt hơn trên cấu trúc \textit{Room}, nhưng vẫn không thể cạnh tranh về tốc độ lẫn tỷ lệ thành công ($100\%$) với \texttt{A*} hoặc \texttt{Theta*} trên lưới 2D tĩnh.
 
