@@ -1,0 +1,70 @@
+[
+  {
+    "parameters": {
+      "alpha": 2.0,
+      "beta": 4.0,
+      "rho": 0.05
+    },
+    "compared_with": "output (alpha=1, beta=4, rho=0.3)",
+    "saved_runs": 1240,
+    "fresh_runs": 1240,
+    "matched_runs": 1240,
+    "same_success": 1240,
+    "same_path": 1206,
+    "both_successful": 653,
+    "max_relative_cost_difference": 0.4225051560724345,
+    "runtime_ms_median": {
+      "A*": {
+        "saved": 4.655650001950562,
+        "fresh": 1.5986874932423234
+      },
+      "ACO": {
+        "saved": 230.40250000485685,
+        "fresh": 99.43491651210934
+      },
+      "Hybrid": {
+        "saved": 526.069749990711,
+        "fresh": 227.49770840164274
+      },
+      "Theta*": {
+        "saved": 16.120900007081218,
+        "fresh": 6.1221454525366426
+      }
+    },
+    "reproduced": false
+  },
+  {
+    "parameters": {
+      "alpha": 2.0,
+      "beta": 4.0,
+      "rho": 0.3
+    },
+    "compared_with": "output (alpha=1, beta=4, rho=0.3)",
+    "saved_runs": 1240,
+    "fresh_runs": 1240,
+    "matched_runs": 1240,
+    "same_success": 1240,
+    "same_path": 1137,
+    "both_successful": 653,
+    "max_relative_cost_difference": 0.38765147681441464,
+    "runtime_ms_median": {
+      "A*": {
+        "saved": 4.655650001950562,
+        "fresh": 2.3620625725016
+      },
+      "ACO": {
+        "saved": 230.40250000485685,
+        "fresh": 160.45439604204148
+      },
+      "Hybrid": {
+        "saved": 526.069749990711,
+        "fresh": 362.4562290497124
+      },
+      "Theta*": {
+        "saved": 16.120900007081218,
+        "fresh": 8.447812404483557
+      }
+    },
+    "reproduced": false
+  }
+]

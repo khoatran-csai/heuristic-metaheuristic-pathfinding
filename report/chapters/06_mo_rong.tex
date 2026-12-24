@@ -37,10 +37,12 @@ Kết quả benchmark chính thức ở Chương 5 (Bảng~\ref{tab:benchmark-re
 Như vậy, dẫn đường tránh tường giúp kiến thoát phòng kín tốt hơn trên cấu trúc \textit{Room}, nhưng vẫn không thể cạnh tranh về tốc độ lẫn tỷ lệ thành công ($100\%$) với \texttt{A*} hoặc \texttt{Theta*} trên lưới 2D tĩnh.
 
 \section{Hoạch định quỹ đạo UAV 3D trên DEM bằng SPSO}
+% macros.tex và các bảng trong generated/ do scripts/build_spso_report.py sinh từ results/.
+\input{generated/macros}
 \label{sec:uav}
 
 \subsection{Môi trường DEM và các ràng buộc}
-Phần mở rộng này sử dụng biểu diễn vector tọa độ cầu và tìm kiếm bầy đàn lấy cảm hứng từ thuật toán \textbf{SPSO} (\textit{Spherical Vector-based Particle Swarm Optimization}) \cite{phung2021,reference}. Mã nguồn Python được tự hiện thực trên giao diện chung \texttt{BasePlanner}, \texttt{Terrain3DEnv} (\texttt{src/env/terrain\_3d.py}) và \texttt{PlanResult} của nhóm. Thực nghiệm sử dụng các bản đồ độ cao địa hình (DEM) nhân tạo có cố định hạt giống (\textit{seed}); đây là đánh giá biến thể do nhóm hiện thực, chưa tái lập trực tiếp bộ DEM thực của bài báo gốc.
+Phần mở rộng này sử dụng biểu diễn vector tọa độ cầu và tìm kiếm bầy đàn lấy cảm hứng từ thuật toán \textbf{SPSO} (\textit{Spherical Vector-based Particle Swarm Optimization}) \cite{phung2021,reference}. Mã nguồn Python được tự hiện thực trên giao diện chung \texttt{BasePlanner}, \texttt{Terrain3DEnv} (\texttt{src/env/terrain\_3d.py}) và \texttt{PlanResult} của nhóm. Thực nghiệm gồm ba phần: 270 lượt trên bản đồ độ cao (DEM) nhân tạo có cố định hạt giống (\textit{seed}), so sánh với PSO tọa độ Đề-các trên cùng địa hình (Mục~\ref{sec:encoding}), và Kịch bản 3 của bài báo gốc trên DEM thật (Mục~\ref{sec:paper}). Bảy kịch bản còn lại của bài báo không có cấu hình công khai nên không dựng lại được.
 
 \textbf{Đầu vào và đầu ra.} Đầu vào gồm ma trận độ cao DEM $Z$, độ phân giải lưới $r$, hai điểm đầu/cuối $s, g \in \mathbb{R}^3$, dải độ cao an toàn tương đối $[h_{\min}, h_{\max}]$, tập các vùng cấm bay hình trụ $\{(c_k, R_k)\}$ và cấu hình SPSO. Địa hình DEM được nội suy song tuyến tính với chỉ số ma trận $[y/r, x/r]$; ký hiệu $z$ là độ cao tuyệt đối và $h(x,y,z) = z - Z(x,y)$ là độ cao tương đối so với mặt đất. Đầu ra thành công là đường gấp khúc khả thi $P = (s, p_1, \dots, p_N, g)$, giá trị hàm mục tiêu và thống kê tìm kiếm. Nếu hết ngân sách mà chưa tìm được đường khả thi, thuật toán trả về trạng thái thất bại, đường đi rỗng và chi phí $+\infty$.
 
@@ -67,6 +69,13 @@ Vận tốc và vị trí được cập nhật trực tiếp trong không gian 
 \end{align}
 trong đó $r_1, r_2$ sinh độc lập theo từng phần tử bằng \texttt{numpy.random.default\_rng(seed)} (phép nhân trong công thức được thực hiện theo từng phần tử); vận tốc được giới hạn theo độ rộng miền biến và phản hướng khi vượt biên.
 
+\textbf{Ưu thế của tọa độ cầu.} Với tọa độ Đề-các, mỗi waypoint là một điểm bất kỳ trên bản đồ, còn góc rẽ là hàm phi tuyến của ba waypoint liên tiếp nên không thể chặn bằng giới hạn biến. Với tọa độ cầu, góc nâng $\psi_i$ và hướng bay $\phi_i$ chính là biến tìm kiếm:
+\begin{itemize}
+  \item Phép kẹp $|\psi_i| \le \psi_{\max}$ tự động giới hạn góc leo/hạ của mọi đoạn trung gian.
+  \item Hướng bay nằm trong $[\phi_0 - \phi_{\max},\, \phi_0 + \phi_{\max}]$, với $\phi_0$ là hướng $s \to g$. Vì $\phi_{\max} < 90^\circ$, mọi đoạn trung gian đều tiến về phía đích và đường không thể quay ngược.
+\end{itemize}
+Giới hạn này chưa thay được bước kiểm tra: góc giữa hai đoạn liên tiếp vẫn có thể lên tới $2\phi_{\max}$, và đoạn cuối nối tới đích không thuộc biến tìm kiếm. Mục~\ref{sec:encoding} đo riêng tác động của cách biểu diễn.
+
 \textbf{Xử lý hạt chưa khả thi.} Nếu toàn bộ đàn ban đầu đều chưa hợp lệ và ta chỉ gán $F = \infty$, thuật toán sẽ không biết hạt nào ``gần hợp lệ'' hơn để hướng về. Vì vậy nhóm so sánh các hạt theo hai mức: mức một là tổng mức vi phạm chuẩn hóa $v$ (từ biên XY, độ cao, vùng trụ và góc), mức hai mới là $F$. Hạt hợp lệ luôn có $v = 0$ nên luôn thắng hạt chưa hợp lệ ($v > 0$). Giữa các hạt chưa hợp lệ, tổng chi phí hình học hữu hạn được dùng để phá hòa. Biến $v$ chỉ phục vụ bước tìm kiếm, không báo cáo làm mục tiêu của nghiệm hợp lệ.
 
 \textbf{Quy trình thuật toán:}
@@ -82,7 +91,7 @@ Sau khi có một nghiệm khả thi, chi phí của $G_{\mathrm{best}}$ luôn k
 \begin{equation}
   T_{\mathrm{SPSO}} = O\Bigl(M(I+1)\bigl[L\log(H+W) + NK + N\bigr] + IMN\Bigr),
 \end{equation}
-và bộ nhớ là $O(HW + MN + L + I)$.
+và bộ nhớ là $O(HW + ML + MN + I)$; số hạng $ML$ xuất hiện vì mã đánh giá cả đàn trong một phép toán mảng.
 
 \subsection{Hàm mục tiêu đa thành phần}
 Với các vector đoạn $v_i = p_{i+1} - p_i$, thuật toán tối thiểu hóa hàm chi phí đa thành phần:
@@ -134,7 +143,7 @@ Terrain & Variant & Success & Median $F$ & IQR $F$ & Time (s) \\
 \end{tabular}
 \end{table}
 
-\textbf{Kiểm định ablation và độ nhạy.} Sử dụng kiểm định Wilcoxon signed-rank hai phía ghép cặp theo optimizer seed, hiệu chỉnh Holm ($p_H$) trên toàn bộ 6 phép so sánh (Bảng~\ref{tab:spso-ablation}). Có $3/6$ so sánh đạt $p_H < 0.05$; nổi bật là \texttt{uniform\_init} làm tăng mạnh độ phân tán IQR trên terrain 101 ($158.66$ so với $21.68$) và 103 ($73.36$ so với $23.89$), còn \texttt{low\_inertia} cho chi phí cao hơn có ý nghĩa thống kê trên terrain 101 và 102.
+\textbf{Kiểm định ablation và độ nhạy.} Sử dụng kiểm định Wilcoxon signed-rank hai phía ghép cặp theo optimizer seed, hiệu chỉnh Holm ($p_H$) trên toàn bộ 6 phép so sánh (Bảng~\ref{tab:spso-ablation}). Có $3/6$ so sánh đạt $p_H < 0.05$ và đều nghiêng về \texttt{baseline}: \texttt{low\_inertia} trên terrain 101 và 102, \texttt{uniform\_init} trên terrain 103. Ngoài ra \texttt{uniform\_init} làm tăng mạnh độ phân tán IQR trên terrain 101 ($158.66$ so với $21.68$) và 103 ($73.36$ so với $23.89$).
 
 \begin{table}[H]
 \centering
@@ -155,7 +164,7 @@ Terrain & Variant & Cặp & Median hiệu $F$ & $p_H$ \\
 \end{tabular}
 \end{table}
 
-\textit{Môi trường đo:} CPU Intel(R) Core(TM) Ultra 5 225U, Python 3.10.12 (NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.9, PyYAML 6.0.4, pytest 9.2.0), chạy tuần tự. Đỉnh cấp phát Python (\texttt{tracemalloc}) có median khoảng $0.065$~MiB (không phải RSS toàn tiến trình); thời gian thực thi chịu chi phí theo dõi của \texttt{tracemalloc}.
+\textit{Môi trường đo:} CPU Intel(R) Core(TM) Ultra 5 225U, Python 3.10.12 (NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.9, PyYAML 6.0.4, pytest 9.2.0), chạy tuần tự. Đỉnh cấp phát Python (\texttt{tracemalloc}) có median khoảng $0.065$~MiB (không phải RSS toàn tiến trình); thời gian thực thi chịu chi phí theo dõi của \texttt{tracemalloc}. Số đo này thuộc phiên bản mã \texttt{522a481}, khi từng hạt còn được đánh giá riêng; mã hiện tại đánh giá cả đàn cùng lúc nên chạy nhanh hơn.
 
 \begin{figure}[H]
 \centering
@@ -178,7 +187,67 @@ Terrain & Variant & Cặp & Median hiệu $F$ & $p_H$ \\
 \label{fig:spso-path101}
 \end{figure}
 
-\subsection{Thảo luận phạm vi ứng dụng}
-So với bài toán P1 trên lưới 2D tĩnh, bài toán hoạch định UAV 3D trên DEM có không gian liên tục, hàm mục tiêu phi tuyến ghép cặp (do $F_4$) và nhiều ràng buộc cứng về độ cao, vùng đe dọa và góc bay. Nếu mở rộng \texttt{A*} sang không gian 3D có ràng buộc góc rẽ/góc leo, không gian trạng thái phải bổ sung thêm các chiều rời rạc cho độ cao và góc hướng, khiến số trạng thái tăng theo tích các mức phân giải và dễ bùng nổ bộ nhớ.
+\subsection{So sánh tọa độ cầu với tọa độ Đề-các}
+\label{sec:encoding}
+Để kiểm chứng luận điểm chính của SPSO, nhóm chạy PSO tọa độ Đề-các với cùng $20$ hạt, $60$ vòng, $1{,}220$ đánh giá, cùng seed và cùng hàm mục tiêu trên ba terrain test. Mỗi cách biểu diễn được thử với khởi tạo hỗn hợp và khởi tạo đều hoàn toàn. Tham số giữ nguyên từ thí nghiệm trước, không tinh chỉnh riêng cho bên nào. Bảng~\ref{tab:spso-encoding} tổng hợp 360 lượt chạy, dữ liệu lưu tại \texttt{results/spso\_3d/encoding/}.
 
-Ngược lại, \texttt{SPSO} làm việc thẳng trên miền liên tục nên gộp cả bốn tiêu chí và kiểm tra va chạm trên mặt DEM nội suy khá tự nhiên. Tuy vậy, \texttt{SPSO} không chứng minh được tính tối ưu hay đầy đủ, và kết quả trên 3 địa hình nhân tạo cũng không thể suy rộng cho mọi bài toán UAV thực tế. Điều này khá phù hợp với ý của định lý No Free Lunch \cite{nfl}: nên chọn thuật toán theo đúng cấu trúc bài toán đang giải thay vì kỳ vọng một thuật toán tốt nhất cho mọi trường hợp.
+\begin{table}[H]
+\centering
+\small
+\caption[So sánh biểu diễn tọa độ cầu và tọa độ Đề-các]{So sánh cách biểu diễn, 30 lượt mỗi dòng. $\Delta F$ là median hiệu ghép cặp $F_{\text{cầu}} - F_{\text{Đề-các}}$ cùng cách khởi tạo (âm nghĩa là tọa độ cầu tốt hơn); $p_H$ là Wilcoxon hai phía hiệu chỉnh Holm.}
+\label{tab:spso-encoding}
+
+\vspace{0.5em}
+\input{generated/encoding}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Khởi tạo hỗn hợp:} cả hai cách đều khả thi $100\%$, nhưng tọa độ cầu có $F$ thấp hơn có ý nghĩa thống kê trên cả ba terrain.
+  \item \textbf{Khởi tạo đều:} tọa độ cầu thành công $90/90$ lượt, tọa độ Đề-các $0/90$, nên không có cặp nào để kiểm định $F$. Ứng viên tốt nhất của \EncFailed{} lượt thất bại có \EncTurnShare\% vi phạm góc rẽ $45^\circ$ (trung vị \EncTurns{} góc vượt ngưỡng trên mỗi đường) và \EncThreatShare\% cắt vùng cấm.
+\end{itemize}
+Như vậy lợi ích của tọa độ cầu chủ yếu đến từ việc đưa ràng buộc góc vào giới hạn biến. Kết luận này áp dụng cho ngân sách nhỏ và ràng buộc góc cứng; PSO Đề-các vẫn có thể tìm được đường khi có nhiều đánh giá hơn hoặc khi góc chỉ bị phạt mềm. IQR của \texttt{uniform\_init} trên terrain 103 ở đây là $62.87$ thay vì $73.36$ như Bảng~\ref{tab:spso-summary}, vì hai bộ chạy trên hai nền tảng khác nhau (Phụ lục~\ref{app:reproducibility}).
+
+\subsection{Kịch bản 3 của bài báo trên DEM thật}
+\label{sec:paper}
+Mã MATLAB công khai \cite{reference} chứa DEM đảo Christmas kích thước $879 \times 1045$ và cấu hình trùng với Kịch bản 3 của bài báo \cite{phung2021}: sáu trụ bán kính $70$--$80$, điểm đầu $(200, 100)$ và đích $(800, 800)$ theo chỉ số MATLAB, $[h_{\min}, h_{\max}] = [100, 200]$, $D = 1$, $S = 10$ và $10$ waypoint trung gian. Nhóm dùng đúng các giá trị này, với trọng số $b = (5, 1, 10, 1)$, $w = 1$ giảm $0.98$ lần mỗi vòng, $c_1 = c_2 = 1.5$, $200$ vòng, khởi tạo đều và tìm kiếm theo độ cao trên mặt đất như mã nguồn. Vì tham số lấy từ bài báo nên không có pha tuning.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption[Kịch bản 3 của bài báo trên DEM thật]{Kịch bản 3 trên DEM thật, 30 seed mỗi cấu hình. Bài báo công bố (10 lượt, 500 hạt): SPSO $5486 \pm 38$, PSO $5761 \pm 20$. Cột \texttt{MyCost} tính lại đường bay của nhóm bằng công thức trong mã MATLAB.}
+\label{tab:spso-paper}
+
+\vspace{0.5em}
+\input{generated/paper}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.47\textwidth]{spso_paper_top_view.png}\hfill
+\includegraphics[width=0.51\textwidth]{spso_paper_path.png}
+\caption{Kịch bản 3 trên DEM thật: đường SPSO 100 hạt có chi phí gần median nhất, nhìn từ trên (trái) và trong không gian 3D (phải).}
+\label{fig:spso-paper}
+\end{figure}
+
+\textbf{Tính khả thi.} SPSO cho đường hợp lệ ở mọi lượt. PSO Đề-các 100 hạt không tìm được đường nào: cả \PapFailed{} ứng viên cuối đều vi phạm góc rẽ (trung vị \PapTurns{} góc). Điều này không mâu thuẫn với bài báo, nơi PSO vẫn có nghiệm, vì ở đó góc chỉ bị phạt trong $F_4$ và đàn có 500 hạt.
+
+\textbf{Độ ổn định.} Phần lớn lượt hội tụ về cùng một hành lang dài khoảng $940$. Có \PapDetour/30 lượt với 100 hạt và \PapDetourBig/30 lượt với 500 hạt dừng ở đường vòng dài hơn $1{,}000$. Tăng đàn năm lần làm IQR giảm mạnh nhưng không loại bỏ được cực trị địa phương này.
+
+\textbf{So với số liệu bài báo.} $F$ của nhóm thấp hơn giá trị bài báo công bố, và cột \texttt{MyCost} cho thấy khác biệt không do cách nhóm định nghĩa $F$. Tuy nhiên bài báo không nêu $b_k$, $S$, $D$ đã dùng cho bảng kết quả, và nhóm chưa chạy mã MATLAB. Vì vậy hai bộ số chỉ cho thấy cùng cỡ độ lớn, \emph{không} chứng minh bản của nhóm tốt hơn. Điều tái hiện được là kết luận định tính: trên kịch bản nhiều vùng cấm, SPSO vượt PSO Đề-các, ở đây là về khả năng tìm đường hợp lệ.
+
+\subsection{Thảo luận: vì sao không dùng trực tiếp A*}
+\label{sec:critique}
+\texttt{A*} tối ưu trên lưới 2D vì chi phí cộng tính theo cạnh và trạng thái chỉ là vị trí ô. Ở bài toán P3, cả hai điều kiện đó đều không còn.
+
+\textbf{Chi phí không tách theo cạnh.} $F_4$ và các ràng buộc góc phụ thuộc hai đoạn liên tiếp. Hai đường tới cùng một điểm $(x,y,z)$ với hướng khác nhau có tập bước tiếp hợp lệ khác nhau, nên trạng thái phải chứa cả hướng bay và góc leo: $(x, y, z, \phi, \psi)$.
+
+\textbf{Bùng nổ số trạng thái.} Với bước lưới 1 đơn vị, 16 hướng và 5 mức góc leo (cùng bước $22.5^\circ$), Kịch bản 3 có
+\begin{equation}
+  1045 \times 879 \times 101 \times 16 \times 5 \approx 7.4 \times 10^{9} \text{ trạng thái}.
+\end{equation}
+Riêng một mảng $g$ dùng 8 byte mỗi phần tử đã cần khoảng $55$~GiB. Đây là cận trên cho toàn đồ thị: \texttt{A*} chỉ mở rộng một phần, nhưng heuristic Euclid không biết tới vành nguy hiểm, độ cao và góc nên không có gì bảo đảm phần đó nhỏ. Giảm độ phân giải làm nhỏ đồ thị, đổi lại nghiệm chỉ tối ưu trên lưới thô và góc bị lượng tử hóa thay vì quay trơn.
+
+\textbf{Phạm vi của lập luận.} Nhóm chưa cài \texttt{A*} 3D nên không khẳng định \texttt{SPSO} nhanh hơn hay tốt hơn mọi biến thể \texttt{A*}; chẳng hạn hybrid-state \texttt{A*} xử lý được ràng buộc hướng. Đổi lại sự linh hoạt trên miền liên tục, \texttt{SPSO} không bảo đảm tính đầy đủ hay tối ưu và không cho biết \textit{optimality gap}. Kết quả trên ba địa hình nhân tạo và một kịch bản DEM thật cũng không suy rộng cho mọi bài toán UAV.
+
+\textbf{Liên hệ No Free Lunch \cite{nfl}.} Khi lấy trung bình trên mọi hàm mục tiêu, các thuật toán tối ưu hộp đen có hiệu năng như nhau; ưu thế chỉ đến từ việc khớp với cấu trúc của lớp bài toán. Hai phần của đề tài minh họa cho cách đọc đó, không phải chứng minh định lý: trên lưới 2D tĩnh, \texttt{A*} khai thác cấu trúc đồ thị và thắng \texttt{ACO}; trong UAV 3D, \texttt{SPSO} khai thác cấu trúc góc và hơn PSO Đề-các dùng cùng quy tắc cập nhật (Bảng~\ref{tab:spso-encoding}).

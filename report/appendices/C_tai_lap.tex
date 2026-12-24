@@ -1,23 +1,109 @@
 \chapter{Kiểm Định Tái Lập Toàn Dự Án}
 \label{app:reproducibility}
 
-\section{Phiên bản mã và môi trường sạch}
-Mã nguồn tích hợp của nhóm nằm trên nhánh \texttt{main} tại commit \texttt{16df6dc}, gồm đủ phần \texttt{A*}, \texttt{Theta*}, \texttt{ACO}/\texttt{Hybrid A*--ACO}, benchmark/thống kê (cập nhật từ \texttt{f675709}) và \texttt{SPSO-3D}. Toàn bộ \textbf{45/45} unit test \texttt{pytest} đều pass (không còn test bị skip).
-\canbosung{TV5}{Sau khi gộp hết commit cuối lên \texttt{main}, clone mới vào thư mục sạch và ghi thêm hệ điều hành, phiên bản Conda/Python đã kiểm tra.}
+\section{Môi trường kiểm định}
+TV5 clone mã nguồn vào một thư mục mới và chạy lại các lệnh trong \texttt{README.md}, với môi trường Conda sạch tạo từ \texttt{environment.yml}. Bảng~\ref{tab:environment} là cấu hình của lần chạy đó, do \path{scripts/reproduce_all.py} tự ghi vào \path{results/reproduction/environment.json}. Mọi thuật toán chạy trên CPU.
 
-\section{Các lệnh đã chạy và kết quả kiểm tra}
-\textbf{Quy trình tái lập phần UAV 3D (đã kiểm tra riêng bởi TV5):} Từ thư mục gốc repository, cài môi trường bằng \texttt{requirements.txt} hoặc \texttt{configs/requirements-spso-lock.txt}, chạy \texttt{pytest}, chạy CLI \texttt{SPSO}, thực thi \texttt{scripts/run\_spso\_experiments.py} (tách \textit{tuning}/\textit{test}) và xác minh toàn bộ JSONL/hash/chi phí bằng:
+\begin{table}[H]
+\centering
+\small
+\caption{Cấu hình phần cứng và phần mềm của lần kiểm định tái lập.}
+\label{tab:environment}
+
+\vspace{0.5em}
+\input{generated/environment}
+\end{table}
+
+Revision trên nằm ở nhánh \texttt{feat/spso-3d-update}: gồm toàn bộ \texttt{main} tại \texttt{16df6dc} (\texttt{A*}, \texttt{Theta*}, \texttt{ACO}/\texttt{Hybrid A*--ACO}, benchmark 2D, \texttt{SPSO-3D}) cộng các bổ sung và bản sửa của TV5 nêu trong phụ lục này. Bộ kiểm thử \texttt{pytest} có 59 test (45 test ở \texttt{16df6dc}), tất cả đều pass và không test nào bị bỏ qua.
+
+Các kết quả đã lưu trong báo cáo được đo trên máy của từng thành viên (Bảng~\ref{tab:origins}), nên không so sánh thời gian giữa các bộ với nhau.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Nơi đo của từng bộ kết quả, đọc từ manifest đi kèm dữ liệu.}
+\label{tab:origins}
+
+\vspace{0.5em}
+\input{generated/origins}
+\end{table}
+
+\section{Quy trình chạy lại}
+\begingroup\footnotesize
 \begin{verbatim}
-python scripts/validate_spso_results.py results/spso_3d/test
-python scripts/build_spso_report.py
+git clone https://github.com/khoatran-csai/heuristic-metaheuristic-pathfinding.git
+cd heuristic-metaheuristic-pathfinding
+conda env create -f environment.yml
+conda activate topic4_planning
+python scripts/reproduce_all.py
 \end{verbatim}
-Dữ liệu gốc gồm 270 lượt test, manifest và ma trận DEM được lưu tại \texttt{results/spso\_3d/}.
-\canbosung{TV5}{Bổ sung kết quả kiểm định tái lập toàn dự án theo \texttt{README.md} trên thư mục sạch sau khi hợp nhất xong tất cả nhánh.}
+\endgroup
+Kết quả mới ghi vào \path{outputs/reproduction/}, không đè dữ liệu đã lưu. Các bước không báo cáo thời gian chạy song song; benchmark, scaling và profiling 2D chạy riêng từng bước. Bước \texttt{compare} trả mã 1 khi có ít nhất một đường khác bản lưu; đó là kết quả đối chiếu ở mục sau, không phải lỗi chương trình. Riêng 90 lượt trên DEM thật (Mục~\ref{sec:paper}) không nằm trong lệnh này; script chỉ kiểm chứng lại dữ liệu đã lưu của chúng.
+
+\begingroup\small
+\input{generated/steps}
+\endgroup
+
+\section{Kết quả đối chiếu}
+Đối chiếu từng lượt chạy theo khóa (truy vấn, thuật toán, seed, tham số), không chỉ so số trung bình. Hai đường được coi là trùng nếu mọi tọa độ lệch không quá $10^{-6}$.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{So kết quả chạy lại với kết quả đã lưu. Trong ngoặc là hệ điều hành của bản lưu.}
+\label{tab:comparison}
+
+\vspace{0.5em}
+\input{generated/comparison}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Benchmark 2D:} với cùng tham số, mọi lượt \texttt{ACO}, \texttt{Hybrid}, \texttt{A*} và \texttt{Theta*} trùng cả đường đi lẫn trạng thái thành công, dù khác hệ điều hành, kiến trúc CPU và phiên bản thư viện. Các lượt thất bại không có đường đi nên chỉ so được trạng thái.
+  \item \textbf{Bước chọn tham số \texttt{ACO} không ổn định.} \SelTied/\SelTotal{} cấu hình ablation cùng đạt tỷ lệ thành công cao nhất với cùng median chi phí trên tập tuning, nên tiêu chí phụ là \emph{thời gian chạy} quyết định bộ được chọn. Bản lưu chọn $\alpha=1$, $\beta=4$, $\rho=0.3$ và lần chạy lại này chọn \SelFresh; các lần chạy trước trên cùng máy còn chọn $\alpha=2$, $\beta=4$ với $\rho=0.05$ hoặc $\rho=0.3$. Vì vậy script luôn dùng lại tham số đã lưu khi đối chiếu benchmark. Benchmark chạy với hai bộ kia cho cùng trạng thái thành công ở cả $1{,}240$ lượt, và khác đường ở 34 và 103 lượt. Tỷ lệ thành công do đó không đổi giữa ba bộ đã thử.
+  \item \textbf{SPSO test:} \SpsoDiffer/\SpsoRuns{} lượt cho đường khác bản lưu. Bản lưu đo trên Linux, còn lần chạy lại dùng macOS: hàm mũ và lượng giác của hai hệ lệch ở các bit cuối, và cập nhật bầy đàn khuếch đại sai lệch đó sau nhiều vòng. Mã ở \texttt{16df6dc} chạy trên macOS cũng cho kết quả trùng mã hiện tại ở 29/29 lượt đã thử, gồm cả \SpsoDiffer{} lượt này, nên khác biệt không do việc sửa mã. Chênh lệch median $F$ lớn nhất trong chín nhóm là \SpsoMedianShift\%; \SpsoVerdict
+  \item \textbf{Thời gian} không yêu cầu trùng. Bảng~\ref{tab:runtime} cho thấy máy kiểm định nhanh hơn nhưng thứ tự các thuật toán giữ nguyên.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Median thời gian benchmark 2D, gộp hai họ bản đồ.}
+\label{tab:runtime}
+
+\vspace{0.5em}
+\input{generated/runtime}
+\end{table}
+
+\section{Lỗi tái lập đã phát hiện và sửa}
+\begin{enumerate}
+  \item \textbf{Lệnh benchmark 2D dừng với lỗi} \texttt{Selected scenarios changed} trên mọi máy khác máy đã tạo dữ liệu, vì \texttt{run\_data.zip} lưu đường dẫn tuyệt đối của Windows. Bản sửa so sánh nội dung truy vấn và mã băm bản đồ, bỏ qua đường dẫn. Thuật toán và số liệu không đổi.
+  \item \textbf{Bộ kiểm chứng \texttt{SPSO} báo sai trên macOS} vì yêu cầu DEM sinh lại trùng từng bit. Bản sửa kiểm tra mã băm của DEM đã lưu và cho phép sai số tương đối $10^{-12}$ khi sinh lại.
+  \item \textbf{\texttt{README.md} không nêu phiên bản Python tối thiểu.} Mã cần Python 3.10 trở lên, trong khi \texttt{python3} mặc định của macOS là 3.9.
+\end{enumerate}
+
+\section{Phần chưa tái lập được}
+Hai script được nhắc ở Chương~\ref{ch:theory} chưa có trong repository: \texttt{verify\_tv1\_theory.py} (Bảng~\ref{tab:tv1-verify}) và \texttt{run\_thetastar\_report.py} (Bảng~\ref{tab:theta-vis}). Phép thử LOS bằng số hữu tỉ trên $554{,}132$ cặp điểm ở Mục 3.2 cũng chưa có script đi kèm. TV5 vì thế chỉ kiểm tra độc lập được các nhận định sau bằng \path{scripts/check_theory_claims.py}:
+\begin{itemize}
+  \item \textbf{Phản ví dụ $5 \times 5$} trùng chính xác: \texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%.
+  \item \textbf{Tối ưu của \texttt{A*}:} \TheoryMatches/\TheoryQueries{} truy vấn trên 8 bản đồ khớp độ dài trong tệp \texttt{.scen}, với cùng dung sai như Bảng~\ref{tab:tv1-verify}.
+  \item \textbf{\texttt{Theta*} so với \texttt{A*}:} \TheoryLonger/\TheoryQueries{} truy vấn có đường \texttt{Theta*} dài hơn (Bảng~\ref{tab:theory-check}).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kiểm tra độc lập trên bản đồ MovingAI $512 \times 512$ nguyên bản, truy vấn chọn theo seed cố định.}
+\label{tab:theory-check}
+
+\vspace{0.5em}
+\input{generated/theory}
+\end{table}
 
 \section{Dữ liệu và sản phẩm bàn giao}
 \begin{itemize}
-  \item Dữ liệu 2D MovingAI: \texttt{data/movingai/room/} và \texttt{data/movingai/random/}; kết quả thực nghiệm Chương 5: \texttt{output/benchmark\_summary.csv}, \texttt{output/wilcoxon\_pvalues.csv}, \texttt{output/figures/} và \texttt{output/run\_data.zip}.
-  \item Dữ liệu và kết quả UAV 3D: \texttt{results/spso\_3d/tuning/} và \texttt{results/spso\_3d/test/}.
-  \item Kịch bản kiểm chứng lý thuyết \texttt{A*}: \texttt{theory/scripts/verify\_tv1\_theory.py}.
+  \item Dữ liệu 2D MovingAI: \path{data/movingai/room/} và \path{data/movingai/random/}.
+  \item Kết quả Chương 5, trong thư mục \path{output/}: \path{benchmark_summary.csv}, \path{wilcoxon_pvalues.csv}, \path{run_data.zip} và \path{figures/}.
+  \item Dữ liệu và kết quả UAV 3D: \path{data/dem_3d/} và \path{results/spso_3d/} (\texttt{tuning}, \texttt{test}, \texttt{encoding}, \texttt{paper}).
+  \item Hồ sơ kiểm định tái lập: \path{results/reproduction/}.
 \end{itemize}
-\canbosung{Nhóm}{Điền liên kết video thuyết trình (20--25 phút) sau khi ghép và xác nhận mở xem không cần đăng nhập.}

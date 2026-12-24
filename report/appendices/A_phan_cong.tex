@@ -1,13 +1,56 @@
 \chapter{Phân Công và Đóng Góp}
-\canbosung{Nhóm xác nhận trước khi nộp}{Các tên bên dưới theo plan. Tỷ trọng 20\% là mục tiêu phân công, chưa phải xác nhận mức đóng góp thực tế. Bổ sung họ tên, MSSV và tỷ lệ cuối cùng sau khi nhóm thống nhất.}
-\begin{longtable}{p{1.0cm}p{1.6cm}p{8.2cm}p{2.0cm}}
+\label{app:contribution}
+
+\section{Bảng phân công}
+Bảng~\ref{tab:contribution} ghi người phụ trách chính của từng phần mã nguồn, chương báo cáo và đoạn video, theo kế hoạch của nhóm và lịch sử Git.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.2cm}p{1.7cm}}
+\caption{Phân công theo mã nguồn, báo cáo và video.}
+\label{tab:contribution}\\
 \toprule
-TV & Tên trong plan & Phạm vi phụ trách & Mục tiêu \\
+Thành viên & Mã nguồn và thực nghiệm & Báo cáo & Video \\
 \midrule
-TV1 & \ThanhVienMot & Hạ tầng, MovingAI, A*, Introduction, mô hình bài toán và phân tích A* & 20\% \\
-TV2 & \ThanhVienHai & Theta*, LOS, độ phức tạp và phản ví dụ hình học & 20\% \\
-TV3 & \ThanhVienBa & ACO, Hybrid, độ phức tạp, hội tụ và No Free Lunch & 20\% \\
-TV4 & \ThanhVienBon & Metrics, thống kê, benchmark, scaling, profiling và ablation ở Chương 5 & 20\% \\
-TV5 & \ThanhVienNam & SPSO UAV 3D, tái lập, kết luận và tổng hợp phụ lục & 20\% \\
+\endfirsthead
+\toprule
+Thành viên & Mã nguồn và thực nghiệm & Báo cáo & Video \\
+\midrule
+\endhead
+TV1 -- \ThanhVienMot{} (2670311) & Khung \texttt{src/core}, \texttt{grid\_map.py}, \texttt{astar.py}, \texttt{main.py}, dữ liệu MovingAI, review và merge & Chương 1, 2; Mục 3.1, 4.1 & 00:00--04:30 \\
+\addlinespace
+TV2 -- \ThanhVienHai{} (2670334) & \texttt{line\_of\_sight.py}, \texttt{thetastar.py}, kiểm thử LOS và \texttt{Theta*}, phản ví dụ & Mục 3.2, 4.2 & 04:30--09:00 \\
+\addlinespace
+TV3 -- \ThanhVienBa{} (2670305) & \texttt{aco.py} (\texttt{ACO} và \texttt{Hybrid A*--ACO}), kiểm thử \texttt{ACO} & Mục 3.3, 4.3, 6.1 & 09:00--13:30 \\
+\addlinespace
+TV4 -- \ThanhVienBon{} (2670312) & \texttt{metrics.py}, \texttt{stats.py}, benchmark 2D, scaling, profiling, ablation & Chương 5 & 13:30--18:00 \\
+\addlinespace
+TV5 -- \ThanhVienNam{} (2470577) & \texttt{terrain\_3d.py}, \texttt{spso\_uav3d.py}, trực quan 3D, thí nghiệm \texttt{SPSO}, kiểm định tái lập toàn dự án & Mục 6.2; Chương 7; Phụ lục A--C & 18:00--23:00 \\
 \bottomrule
 \end{longtable}
+\endgroup
+
+\section{Tỷ lệ đóng góp}
+Kế hoạch đặt mục tiêu chia đều $20\%$ cho mỗi thành viên. Từng thành viên tự xác nhận tỷ lệ của mình ở cột cuối.
+
+\begin{table}[H]
+\centering
+\caption{Tỷ lệ đóng góp và xác nhận của thành viên.}
+\label{tab:contribution-share}
+
+\vspace{0.5em}
+\begin{tabular}{lrl}
+\toprule
+Thành viên & Tỷ lệ & Xác nhận \\
+\midrule
+TV1 -- \ThanhVienMot & 20\% & \rule{0pt}{3ex}\makebox[4.5cm]{\dotfill} \\
+TV2 -- \ThanhVienHai & 20\% & \rule{0pt}{3ex}\makebox[4.5cm]{\dotfill} \\
+TV3 -- \ThanhVienBa & 20\% & \rule{0pt}{3ex}\makebox[4.5cm]{\dotfill} \\
+TV4 -- \ThanhVienBon & 20\% & \rule{0pt}{3ex}\makebox[4.5cm]{\dotfill} \\
+TV5 -- \ThanhVienNam & 20\% & \rule{0pt}{3ex}\makebox[4.5cm]{\dotfill} \\
+\midrule
+Tổng & 100\% & \\
+\bottomrule
+\end{tabular}
+\end{table}

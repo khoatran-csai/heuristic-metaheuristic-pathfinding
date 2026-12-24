@@ -69,11 +69,10 @@ vị trí cầu được kẹp vào miền. Cập nhật đồng bộ theo gbest
 `function_evals = particles * (iterations + 1)` gồm cả khởi tạo;
 history gồm khởi tạo và từng vòng, có thể bắt đầu bằng vô hạn.
 
-## Khác biệt cần công khai khi báo cáo
+## Khác biệt so với bài báo và mã MATLAB
 
 Paper v1 dùng công thức góc cực tại (26)–(28), trong khi MATLAB dùng góc nâng
 và hoán đổi sin/cos của hướng XY. Ở đây dùng quy ước góc nâng/+X ở trên.
-Chỉ số phương trình trong TODO cũ không chính xác; đối chiếu theo tên đại lượng.
 MATLAB biểu diễn độ cao tương đối và kẹp waypoint, còn repo dùng z tuyệt đối.
 Ở đây kiểm tra cả đoạn bay với DEM nội suy và vùng trụ, dùng ràng buộc góc cứng,
 F4 radian và xử lý bất khả thi hữu hạn. Không mô phỏng động lực học, thời gian,

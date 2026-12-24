@@ -1,0 +1,126 @@
+{
+  "spso/test": {
+    "saved_runs": 270,
+    "fresh_runs": 270,
+    "matched_runs": 270,
+    "same_success": 270,
+    "same_path": 267,
+    "both_successful": 270,
+    "max_relative_cost_difference": 0.023484761657956474,
+    "runtime_ms_median": {
+      "baseline": {
+        "saved": 1211.7621424986282,
+        "fresh": 211.58124995417893
+      },
+      "low_inertia": {
+        "saved": 1208.090946500306,
+        "fresh": 222.35879197251052
+      },
+      "uniform_init": {
+        "saved": 1213.7553409993416,
+        "fresh": 168.99243742227554
+      }
+    },
+    "reproduced": false
+  },
+  "spso/tuning": {
+    "saved_runs": 30,
+    "fresh_runs": 30,
+    "matched_runs": 30,
+    "same_success": 30,
+    "same_path": 30,
+    "both_successful": 30,
+    "max_relative_cost_difference": 4.5246028346872406e-11,
+    "runtime_ms_median": {
+      "baseline": {
+        "saved": 1225.7947585003421,
+        "fresh": 170.44174997135997
+      },
+      "low_inertia": {
+        "saved": 1383.1134359988937,
+        "fresh": 173.39668748900294
+      },
+      "uniform_init": {
+        "saved": 1156.0391019993403,
+        "fresh": 170.23956298362464
+      }
+    },
+    "reproduced": true
+  },
+  "spso/encoding": {
+    "saved_runs": 360,
+    "fresh_runs": 360,
+    "matched_runs": 360,
+    "same_success": 360,
+    "same_path": 360,
+    "both_successful": 270,
+    "max_relative_cost_difference": 0.0,
+    "runtime_ms_median": {
+      "baseline": {
+        "saved": 168.94293762743473,
+        "fresh": 190.8134164987132
+      },
+      "cartesian_pso": {
+        "saved": 164.3702914007008,
+        "fresh": 168.0306876078248
+      },
+      "cartesian_uniform": {
+        "saved": 216.75016696099192,
+        "fresh": 228.52393693756312
+      },
+      "uniform_init": {
+        "saved": 166.95391689427197,
+        "fresh": 166.14783345721662
+      }
+    },
+    "reproduced": true
+  },
+  "2d/benchmark": {
+    "saved_runs": 1240,
+    "fresh_runs": 1240,
+    "matched_runs": 1240,
+    "same_success": 1240,
+    "same_path": 1240,
+    "both_successful": 653,
+    "max_relative_cost_difference": 7.129021026757497e-16,
+    "runtime_ms_median": {
+      "A*": {
+        "saved": 4.655650001950562,
+        "fresh": 1.6412915429100394
+      },
+      "ACO": {
+        "saved": 230.40250000485685,
+        "fresh": 100.75922950636595
+      },
+      "Hybrid": {
+        "saved": 526.069749990711,
+        "fresh": 229.70464557874948
+      },
+      "Theta*": {
+        "saved": 16.120900007081218,
+        "fresh": 6.181270466186106
+      }
+    },
+    "reproduced": true
+  },
+  "2d/ablation": {
+    "saved_runs": 648,
+    "fresh_runs": 648,
+    "matched_runs": 648,
+    "same_success": 648,
+    "same_path": 648,
+    "both_successful": 324,
+    "max_relative_cost_difference": 0.0,
+    "runtime_ms_median": {
+      "ACO": {
+        "saved": 187.3282000015024,
+        "fresh": 80.91297908686101
+      },
+      "Hybrid": {
+        "saved": 433.268050008337,
+        "fresh": 206.09477057587355
+      }
+    },
+    "reproduced": true
+  }
+}
