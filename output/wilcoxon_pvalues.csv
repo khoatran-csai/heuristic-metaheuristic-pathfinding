@@ -19,7 +19,7 @@ room,cost,ACO,Theta*,matched per-instance medians; successful cost / all complet
 room,cost,Hybrid,Theta*,matched per-instance medians; successful cost / all completed uncensored runtimes,0.0,0.0625,wilcoxon,6,,0.5
 room,runtime_ms,A*,ACO,matched per-instance medians; successful cost / all completed uncensored runtimes,0.0,0.001953125,wilcoxon,10,,0.046875
 room,runtime_ms,A*,Hybrid,matched per-instance medians; successful cost / all completed uncensored runtimes,0.0,0.001953125,wilcoxon,10,,0.046875
-room,runtime_ms,A*,Theta*,matched per-instance medians; successful cost / all completed uncensored runtimes,1.0,0.00390625,wilcoxon,10,,0.0546875
+room,runtime_ms,A*,Theta*,matched per-instance medians; successful cost / all completed uncensored runtimes,2.0,0.005859375,wilcoxon,10,,0.0703125
 room,runtime_ms,ACO,Hybrid,matched per-instance medians; successful cost / all completed uncensored runtimes,1.0,0.00390625,wilcoxon,10,,0.0546875
 room,runtime_ms,ACO,Theta*,matched per-instance medians; successful cost / all completed uncensored runtimes,0.0,0.001953125,wilcoxon,10,,0.046875
 room,runtime_ms,Hybrid,Theta*,matched per-instance medians; successful cost / all completed uncensored runtimes,0.0,0.001953125,wilcoxon,10,,0.046875
