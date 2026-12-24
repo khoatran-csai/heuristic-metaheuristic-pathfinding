@@ -51,4 +51,19 @@ python scripts/run_spso_experiments.py --phase test --output outputs/spso_test_r
 Validator kiểm tra tập seed đủ/duy nhất, DEM/hash, ngân sách, endpoint,
 clearance toàn đoạn, vùng cấm, góc, chi phí tính lại và history không tăng.
 Không yêu cầu runtime/peak allocation giống từng byte giữa các lần đo.
-Báo cáo phần việc TV5: `report/uav3d/main.tex`.
+Trên nền tảng khác, một số lượt có thể rẽ sang đường khác do sai khác bit cuối của
+hàm mũ/lượng giác: xem `results/reproduction/README.md`.
+Báo cáo phần việc TV5: `report/chapters/06_mo_rong.tex` (Mục 6.2).
+
+## So biểu diễn cầu và Đề-các (`encoding/`)
+
+Cấu hình `configs/spso_encoding.yaml`: 3 terrain test × 4 biến thể × 30 seed = 360 lượt,
+cùng 1.220 đánh giá/lượt. Tọa độ cầu có F thấp hơn trên cả ba terrain khi khởi tạo hỗn hợp
+(Holm p < 0.02). Với khởi tạo đều: cầu 90/90 lượt khả thi, Đề-các 0/90.
+
+## Scenario 3 của paper (`paper/`)
+
+Cấu hình `configs/spso_paper.yaml`, DEM thật `data/dem_3d/christmas_island.npy`, 30 seed × 3 biến
+thể (SPSO 100 hạt, PSO Đề-các 100 hạt, SPSO 500 hạt như paper). Biến thể 500 hạt có ngân
+sách lớn gấp năm nên không đưa vào kiểm định. Hai bộ này chạy bằng 6 tiến trình, runtime có
+nhiễu do tranh chấp CPU và không dùng để so tốc độ.

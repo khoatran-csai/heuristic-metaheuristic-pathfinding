@@ -1,0 +1,237 @@
+{
+  "phase": "test",
+  "config": {
+    "terrain": {
+      "size": 80,
+      "h_min": 10.0,
+      "h_max": 100.0,
+      "uav_diameter": 1.0,
+      "danger_distance": 4.0
+    },
+    "test_terrain_seeds": [
+      101,
+      102,
+      103
+    ],
+    "test_optimizer_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "planner": {
+      "n_particles": 20,
+      "n_iterations": 60,
+      "n_waypoints": 6,
+      "w": 0.729,
+      "w_damp": 1.0,
+      "c1": 1.494,
+      "c2": 1.494,
+      "velocity_fraction": 0.2,
+      "phi_max_deg": 45.0,
+      "psi_max_deg": 45.0,
+      "climb_change_max_deg": 45.0,
+      "initialization": "mixed",
+      "weights": {
+        "length": 5.0,
+        "threat": 100.0,
+        "altitude": 10.0,
+        "smoothness": 1.0
+      }
+    },
+    "variants": {
+      "baseline": {},
+      "cartesian_pso": {
+        "encoding": "cartesian"
+      },
+      "uniform_init": {
+        "initialization": "uniform"
+      },
+      "cartesian_uniform": {
+        "encoding": "cartesian",
+        "initialization": "uniform"
+      }
+    },
+    "comparisons": [
+      [
+        "baseline",
+        "cartesian_pso"
+      ],
+      [
+        "uniform_init",
+        "cartesian_uniform"
+      ]
+    ]
+  },
+  "config_sha256": "c7ed3a7f516125a789f3f229ab6c72242d595a85eb7bb632611f94e3cf37bb6b",
+  "environment": {
+    "python": "3.11.18 (main, Oct 26 2026, 11:32:31) [Clang 21.1.8 ]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "cpu": "Apple M1 Pro",
+    "logical_cpus": 8,
+    "git_revision": "16df6dc8b55c948348586456cde08a8f586f199a",
+    "git_dirty": true,
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "matplotlib": "3.11.2",
+      "pyyaml": "6.0.5",
+      "pytest": "9.2.0"
+    },
+    "timing": "BasePlanner.plan wall time including tracemalloc overhead",
+    "memory": "tracemalloc Python peak MiB; not process peak RSS",
+    "source_sha256": {
+      "src/core/base_planner.py": "1e35db23206d7ddc4dc685bcfd971a010693eaba26cb2b648ab9860ec46ca0dd",
+      "src/env/terrain_3d.py": "9196521da0e913ad7f70b6e8a9b8411afc654cfdda40321204b67d8a9961a8b3",
+      "src/planners/spso_uav3d.py": "d272873514e3c4d91e74c3f2e9bba085737cfeeee7a777ca86605e860263b356"
+    },
+    "workers": 6,
+    "execution": "6 worker processes; runtimes include CPU contention"
+  },
+  "optimizer_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "terrain_seeds": [
+    101,
+    102,
+    103
+  ],
+  "instances": {
+    "101": {
+      "start": [
+        7.9,
+        7.9,
+        55.53289960260621
+      ],
+      "goal": [
+        71.10000000000001,
+        71.10000000000001,
+        67.39434867272502
+      ],
+      "dem_sha256": "45e641a40ee09abcdc08fc41e1ec336e2a755b7f97a973016846e59dffd5413f",
+      "threats": [
+        {
+          "center_x": 32.0,
+          "center_y": 36.0,
+          "radius": 4.8,
+          "height": null
+        },
+        {
+          "center_x": 52.0,
+          "center_y": 48.0,
+          "radius": 5.6000000000000005,
+          "height": null
+        }
+      ]
+    },
+    "102": {
+      "start": [
+        7.9,
+        7.9,
+        55.11576380725106
+      ],
+      "goal": [
+        71.10000000000001,
+        71.10000000000001,
+        57.36258601605766
+      ],
+      "dem_sha256": "f7aa548695fb2e4b697793fe6f02020a98bc9243814256f644e28ae2d656dadb",
+      "threats": [
+        {
+          "center_x": 32.0,
+          "center_y": 36.0,
+          "radius": 4.8,
+          "height": null
+        },
+        {
+          "center_x": 52.0,
+          "center_y": 48.0,
+          "radius": 5.6000000000000005,
+          "height": null
+        }
+      ]
+    },
+    "103": {
+      "start": [
+        7.9,
+        7.9,
+        85.87006571249796
+      ],
+      "goal": [
+        71.10000000000001,
+        71.10000000000001,
+        55.10669599714706
+      ],
+      "dem_sha256": "37c70e705ef1b3c7e84d27f8528def04d79d04d50d1d236f70f75a5d6e99b26e",
+      "threats": [
+        {
+          "center_x": 32.0,
+          "center_y": 36.0,
+          "radius": 4.8,
+          "height": null
+        },
+        {
+          "center_x": 52.0,
+          "center_y": 48.0,
+          "radius": 5.6000000000000005,
+          "height": null
+        }
+      ]
+    }
+  }
+}

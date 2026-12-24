@@ -1,0 +1,11 @@
+[
+  {
+    "terrain_seed": "christmas_s3",
+    "baseline": "baseline",
+    "variant": "cartesian_pso",
+    "paired_successes": 0,
+    "wilcoxon_two_sided_p": null,
+    "median_F_baseline_minus_variant": null,
+    "scope": "Conditional on both runs succeeding; failure rates reported separately."
+  }
+]

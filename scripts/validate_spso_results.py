@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np
 
-from src.env.terrain_3d import Terrain3DEnv
+from scripts.run_spso_experiments import build_instance
 from src.planners.spso_uav3d import SPSOUAV3DPlanner
 
 
@@ -28,11 +28,15 @@ def validate(directory):
     assert set(counts) == expected and all(n == 1 for n in counts.values()), 'Missing/duplicate runs'
     envs = {}
     for t in manifest['terrain_seeds']:
-        env = Terrain3DEnv.create_synthetic_terrain(seed=t, **cfg['terrain'])
-        stored = np.load(folder/f'dem_{t}.npy', allow_pickle=False)
-        np.testing.assert_array_equal(stored, env.dem_matrix)
-        digest = hashlib.sha256(stored.tobytes()).hexdigest()
-        assert digest == manifest['instances'][str(t)]['dem_sha256']
+        env = build_instance(cfg, t)[0]
+        if isinstance(t, int):
+            # exp() may differ in the last bits between platforms, so the regenerated
+            # terrain is compared with a tolerance and the stored bytes by hash.
+            stored = np.load(folder/f'dem_{t}.npy', allow_pickle=False)
+            np.testing.assert_allclose(env.dem_matrix, stored, rtol=1e-12, atol=1e-12)
+            env.dem_matrix = stored
+        digest = hashlib.sha256(env.dem_matrix.tobytes()).hexdigest()
+        assert digest == manifest['instances'][str(t)]['dem_sha256'], 'DEM differs from the one measured'
         envs[t] = env
     successes = 0
     for record in records:
