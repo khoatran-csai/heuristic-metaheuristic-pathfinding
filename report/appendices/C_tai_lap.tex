@@ -74,7 +74,7 @@ Mỗi lượt chạy được đối chiếu theo đúng cặp (truy vấn, thu�
 \end{table}
 
 \section{Kiểm tra bổ sung phần lý thuyết}
-Phần kiểm chứng lý thuyết \texttt{A*} được cung cấp qua \path{scripts/verify_tv1_theory.py} (Bảng~\ref{tab:tv1-verify}) và \path{scripts/generate_tv1_figures.py}. Ngoài ra, \path{scripts/check_theory_claims.py} kiểm tra độc lập các nhận định chính trên bộ MovingAI gốc:
+Phần kiểm chứng lý thuyết \texttt{A*} được cung cấp qua \path{scripts/verify_tv1_theory.py} (Bảng~\ref{tab:tv1-verify}) và \path{scripts/generate_tv1_figures.py}; phần \texttt{Theta*} (độ chênh lệch so với đồ thị tầm nhìn ở Bảng~\ref{tab:theta-vis}, kiểm tra hình học LOS bằng số hữu tỉ và phản ví dụ $5 \times 5$) được cung cấp qua \path{scripts/run_thetastar_report.py}. Ngoài ra, \path{scripts/check_theory_claims.py} kiểm tra độc lập các nhận định chính trên bộ MovingAI gốc:
 \begin{itemize}
   \item \textbf{Phản ví dụ $5 \times 5$:} trùng khớp chính xác (\texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%).
   \item \textbf{Tính tối ưu của \texttt{A*}:} \TheoryMatches/\TheoryQueries{} truy vấn trên 8 bản đồ $512 \times 512$ khớp tệp \texttt{.scen}.

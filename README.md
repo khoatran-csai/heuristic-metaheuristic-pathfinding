@@ -67,10 +67,11 @@ python main.py --planner hybrid_aco --scen data/movingai/sample/sample_room.map.
 ```
 Add `--visualize` for an interactive Matplotlib window, or `--allow-corner-cutting` to toggle diagonal corner cutting.
 
-To re-run the empirical checks for the `A*` theoretical proofs (Table `tab:tv1-verify`) and regenerate Figures 1–2:
+To re-run the empirical checks for `A*` (Table `tab:tv1-verify`), generate Figures 1–2, and reproduce the `Theta*` checks (visibility gap, rational LOS geometry, 5×5 counterexample):
 ```bash
 python scripts/verify_tv1_theory.py
 python scripts/generate_tv1_figures.py
+python scripts/run_thetastar_report.py
 ```
 
 ### 3.3. 2D Benchmark, Scaling, Profiling & Ablation (Member 4)
@@ -163,6 +164,7 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 │   ├── compare_reproduction.py     # Run-by-run comparison with saved results
 │   ├── verify_tv1_theory.py        # Empirical checks for A* proofs on 8 MovingAI maps
 │   ├── generate_tv1_figures.py     # Generate Figures 1 & 2 for Chapters 2 and 4
+│   ├── run_thetastar_report.py     # Theta* visibility-gap, rational LOS & counterexample checks
 │   ├── check_theory_claims.py      # Independent check of the A*/Theta* claims
 │   └── build_spso_report.py        # Generate TV5 LaTeX tables from results
 ├── src/
