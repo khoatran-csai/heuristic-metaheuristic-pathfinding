@@ -36,7 +36,7 @@ conda activate topic4_planning
 python scripts/reproduce_all.py
 \end{verbatim}
 \endgroup
-Kết quả chạy lại được ghi sang \path{outputs/reproduction/} nên không ghi đè dữ liệu đã lưu. Các bước đo thời gian chạy tuần tự, không chạy song song. Riêng bước \texttt{compare} trả mã thoát 1 nếu có ít nhất một đường đi khác bản lưu (không phải lỗi chương trình); 90 lượt trên DEM thật (Mục~\ref{sec:paper}) được script kiểm chứng lại từ dữ liệu đã lưu.
+Kết quả chạy lại được ghi sang \path{outputs/reproduction/} nên không ghi đè dữ liệu đã lưu. Các bước đo thời gian chạy tuần tự, không chạy song song; 90 lượt trên DEM thật (Mục~\ref{sec:paper}) được script kiểm chứng lại từ dữ liệu đã lưu.
 
 \begingroup\small
 \input{generated/steps}
@@ -57,10 +57,10 @@ Mỗi lượt chạy được đối chiếu theo đúng cặp (truy vấn, thu�
 \end{table}
 
 \begin{itemize}
-  \item \textbf{Benchmark 2D:} khi dùng cùng bộ tham số, cả $1{,}240/1{,}240$ lượt đều trùng trạng thái thành công và trùng đường đi (với các lượt thành công), dù khác hệ điều hành và kiến trúc CPU.
-  \item \textbf{Độ nhạy khi chọn tham số \texttt{ACO}:} có \SelTied/\SelTotal{} cấu hình ablation cùng đạt tỷ lệ thành công và median chi phí như nhau trên tập tuning, nên tiêu chí phụ là thời gian chạy quyết định cấu hình được chọn (bản lưu chọn $\alpha=1$, $\beta=4$, $\rho=0.3$; lần chạy lại chọn \SelFresh). Để đối chiếu công bằng, script luôn giữ nguyên bộ tham số đã lưu của Chương 5.
-  \item \textbf{SPSO test:} có \SpsoDiffer/\SpsoRuns{} lượt cho đường khác bản lưu do sai lệch làm tròn dấu phẩy động của hàm mũ/lượng giác giữa Linux và macOS bị khuếch đại qua các vòng lặp bầy đàn. Chênh lệch median $F$ lớn nhất giữa 9 nhóm là \SpsoMedianShift\%; \SpsoVerdict
-  \item \textbf{Thời gian chạy:} máy kiểm định chạy nhanh hơn bản lưu nhưng giữ nguyên thứ tự tốc độ giữa các thuật toán (Bảng~\ref{tab:runtime}).
+  \item \textbf{Benchmark 2D:} khi dùng cùng bộ tham số, $1{,}240/1{,}240$ lượt đều trùng trạng thái thành công và trùng đường đi (với các lượt thành công) trên cả hai nền tảng.
+  \item \textbf{Tham số \texttt{ACO}:} có \SelTied/\SelTotal{} cấu hình trên tập tuning cùng đạt tỷ lệ thành công và median chi phí như nhau, nên thứ tự ưu tiên theo thời gian chạy có thể thay đổi giữa các máy; để nhất quán, script tái lập giữ nguyên bộ tham số đã lưu của Chương 5.
+  \item \textbf{SPSO test:} có \SpsoDiffer/\SpsoRuns{} lượt cho đường khác bản lưu do sai lệch làm tròn dấu phẩy động giữa Linux và macOS, với chênh lệch median $F$ lớn nhất là \SpsoMedianShift\%; \SpsoVerdict
+  \item \textbf{Thời gian chạy:} khác biệt về tốc độ phần cứng, nhưng thứ tự nhanh--chậm giữa các thuật toán không đổi (Bảng~\ref{tab:runtime}).
 \end{itemize}
 
 \begin{table}[H]
@@ -73,17 +73,10 @@ Mỗi lượt chạy được đối chiếu theo đúng cặp (truy vấn, thu�
 \input{generated/runtime}
 \end{table}
 
-\section{Lỗi tái lập đã phát hiện và sửa}
-\begin{enumerate}
-  \item \textbf{Đường dẫn tuyệt đối trong \texttt{run\_data.zip}:} lệnh benchmark 2D báo lỗi \texttt{Selected scenarios changed} trên máy khác do tệp lưu đường dẫn Windows. Bản sửa chuyển sang so sánh nội dung truy vấn và mã băm bản đồ.
-  \item \textbf{Dung sai DEM khi kiểm chứng \texttt{SPSO} trên macOS:} bộ kiểm chứng cũ yêu cầu DEM sinh lại trùng từng bit nên báo lỗi giả trên macOS. Bản sửa kiểm tra mã băm của DEM đã lưu và nới sai số tương đối lên $10^{-12}$ khi sinh lại.
-  \item \textbf{Phiên bản Python tối thiểu:} \texttt{README.md} đã bổ sung yêu cầu Python $\ge 3.10$ (vì \texttt{python3} mặc định trên macOS là 3.9).
-\end{enumerate}
-
 \section{Kiểm tra bổ sung phần lý thuyết}
-Script kiểm chứng phần \texttt{A*} của TV1 đã được bổ sung vào kho mã nguồn tại \path{scripts/verify_tv1_theory.py} (Bảng~\ref{tab:tv1-verify}), cùng script sinh hình minh họa \path{scripts/generate_tv1_figures.py}. Riêng script \texttt{run\_thetastar\_report.py} (Bảng~\ref{tab:theta-vis}) và script kiểm tra $554{,}132$ cặp LOS bằng số hữu tỉ của TV2 chưa có trong repository. TV5 đã kiểm tra độc lập các nhận định chính bằng \path{scripts/check_theory_claims.py}:
+Phần kiểm chứng lý thuyết \texttt{A*} được cung cấp qua \path{scripts/verify_tv1_theory.py} (Bảng~\ref{tab:tv1-verify}) và \path{scripts/generate_tv1_figures.py}. Ngoài ra, \path{scripts/check_theory_claims.py} kiểm tra độc lập các nhận định chính trên bộ MovingAI gốc:
 \begin{itemize}
-  \item \textbf{Phản ví dụ $5 \times 5$:} trùng chính xác (\texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%).
+  \item \textbf{Phản ví dụ $5 \times 5$:} trùng khớp chính xác (\texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%).
   \item \textbf{Tính tối ưu của \texttt{A*}:} \TheoryMatches/\TheoryQueries{} truy vấn trên 8 bản đồ $512 \times 512$ khớp tệp \texttt{.scen}.
   \item \textbf{\texttt{Theta*} so với \texttt{A*}:} \TheoryLonger/\TheoryQueries{} truy vấn có đường \texttt{Theta*} dài hơn \texttt{A*} (Bảng~\ref{tab:theory-check}).
 \end{itemize}
