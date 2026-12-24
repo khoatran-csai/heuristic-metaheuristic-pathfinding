@@ -164,7 +164,7 @@ Terrain & Variant & Cặp & Median hiệu $F$ & $p_H$ \\
 \end{tabular}
 \end{table}
 
-\textit{Môi trường đo:} CPU Intel(R) Core(TM) Ultra 5 225U, Python 3.10.12 (NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.9, PyYAML 6.0.4, pytest 9.2.0), chạy tuần tự. Đỉnh cấp phát Python (\texttt{tracemalloc}) có median khoảng $0.065$~MiB (không phải RSS toàn tiến trình); thời gian thực thi chịu chi phí theo dõi của \texttt{tracemalloc}. Số đo này thuộc phiên bản mã \texttt{522a481}, khi từng hạt còn được đánh giá riêng; mã hiện tại đánh giá cả đàn cùng lúc nên chạy nhanh hơn.
+\textit{Môi trường đo:} CPU Intel(R) Core(TM) Ultra 5 225U, Python 3.10.12 (NumPy 2.2.6, SciPy 1.15.3, Matplotlib 3.10.9, PyYAML 6.0.4, pytest 9.2.0), chạy tuần tự. Đỉnh cấp phát Python (\texttt{tracemalloc}) có median khoảng $0.065$~MiB (không phải RSS toàn tiến trình); thời gian thực thi chịu chi phí theo dõi của \texttt{tracemalloc}. Số đo này được thực hiện ở phiên bản trước khi vector hóa bước đánh giá cả đàn; mã hiện tại đánh giá đồng thời nên chạy nhanh hơn.
 
 \begin{figure}[H]
 \centering

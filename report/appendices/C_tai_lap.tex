@@ -1,8 +1,8 @@
 \chapter{Kiểm Định Tái Lập Toàn Dự Án}
 \label{app:reproducibility}
 
-\section{Môi trường kiểm định}
-TV5 clone mã nguồn vào một thư mục mới và chạy lại các lệnh trong \texttt{README.md}, với môi trường Conda sạch tạo từ \texttt{environment.yml}. Bảng~\ref{tab:environment} là cấu hình của lần chạy đó, do \path{scripts/reproduce_all.py} tự ghi vào \path{results/reproduction/environment.json}. Mọi thuật toán chạy trên CPU.
+\section{Môi trường và quy trình chạy lại}
+TV5 clone kho mã nguồn sang một thư mục mới, tạo môi trường Conda sạch từ \texttt{environment.yml} và chạy lại toàn bộ dự án bằng \path{scripts/reproduce_all.py}. Cấu hình máy kiểm định được ghi tự động ở Bảng~\ref{tab:environment}; mọi thuật toán đều chạy trên CPU. Bộ kiểm thử \texttt{pytest} có 59 test và đều pass (không bỏ qua test nào).
 
 \begin{table}[H]
 \centering
@@ -14,9 +14,7 @@ TV5 clone mã nguồn vào một thư mục mới và chạy lại các lệnh t
 \input{generated/environment}
 \end{table}
 
-Revision trên nằm ở nhánh \texttt{feat/spso-3d-update}: gồm toàn bộ \texttt{main} tại \texttt{16df6dc} (\texttt{A*}, \texttt{Theta*}, \texttt{ACO}/\texttt{Hybrid A*--ACO}, benchmark 2D, \texttt{SPSO-3D}) cộng các bổ sung và bản sửa của TV5 nêu trong phụ lục này. Bộ kiểm thử \texttt{pytest} có 59 test (45 test ở \texttt{16df6dc}), tất cả đều pass và không test nào bị bỏ qua.
-
-Các kết quả đã lưu trong báo cáo được đo trên máy của từng thành viên (Bảng~\ref{tab:origins}), nên không so sánh thời gian giữa các bộ với nhau.
+Các bộ số liệu gốc trong báo cáo được đo trên máy của từng thành viên (Bảng~\ref{tab:origins}), nên chỉ so sánh thời gian chạy trong cùng một bộ chứ không so chéo giữa các máy.
 
 \begin{table}[H]
 \centering
@@ -28,7 +26,7 @@ Các kết quả đã lưu trong báo cáo được đo trên máy của từng 
 \input{generated/origins}
 \end{table}
 
-\section{Quy trình chạy lại}
+Lệnh tái lập toàn bộ từ bản clone sạch:
 \begingroup\footnotesize
 \begin{verbatim}
 git clone https://github.com/khoatran-csai/heuristic-metaheuristic-pathfinding.git
@@ -38,14 +36,14 @@ conda activate topic4_planning
 python scripts/reproduce_all.py
 \end{verbatim}
 \endgroup
-Kết quả mới ghi vào \path{outputs/reproduction/}, không đè dữ liệu đã lưu. Các bước không báo cáo thời gian chạy song song; benchmark, scaling và profiling 2D chạy riêng từng bước. Bước \texttt{compare} trả mã 1 khi có ít nhất một đường khác bản lưu; đó là kết quả đối chiếu ở mục sau, không phải lỗi chương trình. Riêng 90 lượt trên DEM thật (Mục~\ref{sec:paper}) không nằm trong lệnh này; script chỉ kiểm chứng lại dữ liệu đã lưu của chúng.
+Kết quả chạy lại được ghi sang \path{outputs/reproduction/} nên không ghi đè dữ liệu đã lưu. Các bước đo thời gian chạy tuần tự, không chạy song song. Riêng bước \texttt{compare} trả mã thoát 1 nếu có ít nhất một đường đi khác bản lưu (không phải lỗi chương trình); 90 lượt trên DEM thật (Mục~\ref{sec:paper}) được script kiểm chứng lại từ dữ liệu đã lưu.
 
 \begingroup\small
 \input{generated/steps}
 \endgroup
 
 \section{Kết quả đối chiếu}
-Đối chiếu từng lượt chạy theo khóa (truy vấn, thuật toán, seed, tham số), không chỉ so số trung bình. Hai đường được coi là trùng nếu mọi tọa độ lệch không quá $10^{-6}$.
+Mỗi lượt chạy được đối chiếu theo đúng cặp (truy vấn, thuật toán, seed, tham số); hai đường coi là trùng khi mọi tọa độ lệch không quá $10^{-6}$.
 
 \begin{table}[H]
 \centering
@@ -59,10 +57,10 @@ Kết quả mới ghi vào \path{outputs/reproduction/}, không đè dữ liệu
 \end{table}
 
 \begin{itemize}
-  \item \textbf{Benchmark 2D:} với cùng tham số, mọi lượt \texttt{ACO}, \texttt{Hybrid}, \texttt{A*} và \texttt{Theta*} trùng cả đường đi lẫn trạng thái thành công, dù khác hệ điều hành, kiến trúc CPU và phiên bản thư viện. Các lượt thất bại không có đường đi nên chỉ so được trạng thái.
-  \item \textbf{Bước chọn tham số \texttt{ACO} không ổn định.} \SelTied/\SelTotal{} cấu hình ablation cùng đạt tỷ lệ thành công cao nhất với cùng median chi phí trên tập tuning, nên tiêu chí phụ là \emph{thời gian chạy} quyết định bộ được chọn. Bản lưu chọn $\alpha=1$, $\beta=4$, $\rho=0.3$ và lần chạy lại này chọn \SelFresh; các lần chạy trước trên cùng máy còn chọn $\alpha=2$, $\beta=4$ với $\rho=0.05$ hoặc $\rho=0.3$. Vì vậy script luôn dùng lại tham số đã lưu khi đối chiếu benchmark. Benchmark chạy với hai bộ kia cho cùng trạng thái thành công ở cả $1{,}240$ lượt, và khác đường ở 34 và 103 lượt. Tỷ lệ thành công do đó không đổi giữa ba bộ đã thử.
-  \item \textbf{SPSO test:} \SpsoDiffer/\SpsoRuns{} lượt cho đường khác bản lưu. Bản lưu đo trên Linux, còn lần chạy lại dùng macOS: hàm mũ và lượng giác của hai hệ lệch ở các bit cuối, và cập nhật bầy đàn khuếch đại sai lệch đó sau nhiều vòng. Mã ở \texttt{16df6dc} chạy trên macOS cũng cho kết quả trùng mã hiện tại ở 29/29 lượt đã thử, gồm cả \SpsoDiffer{} lượt này, nên khác biệt không do việc sửa mã. Chênh lệch median $F$ lớn nhất trong chín nhóm là \SpsoMedianShift\%; \SpsoVerdict
-  \item \textbf{Thời gian} không yêu cầu trùng. Bảng~\ref{tab:runtime} cho thấy máy kiểm định nhanh hơn nhưng thứ tự các thuật toán giữ nguyên.
+  \item \textbf{Benchmark 2D:} khi dùng cùng bộ tham số, cả $1{,}240/1{,}240$ lượt đều trùng trạng thái thành công và trùng đường đi (với các lượt thành công), dù khác hệ điều hành và kiến trúc CPU.
+  \item \textbf{Độ nhạy khi chọn tham số \texttt{ACO}:} có \SelTied/\SelTotal{} cấu hình ablation cùng đạt tỷ lệ thành công và median chi phí như nhau trên tập tuning, nên tiêu chí phụ là thời gian chạy quyết định cấu hình được chọn (bản lưu chọn $\alpha=1$, $\beta=4$, $\rho=0.3$; lần chạy lại chọn \SelFresh). Để đối chiếu công bằng, script luôn giữ nguyên bộ tham số đã lưu của Chương 5.
+  \item \textbf{SPSO test:} có \SpsoDiffer/\SpsoRuns{} lượt cho đường khác bản lưu do sai lệch làm tròn dấu phẩy động của hàm mũ/lượng giác giữa Linux và macOS bị khuếch đại qua các vòng lặp bầy đàn. Chênh lệch median $F$ lớn nhất giữa 9 nhóm là \SpsoMedianShift\%; \SpsoVerdict
+  \item \textbf{Thời gian chạy:} máy kiểm định chạy nhanh hơn bản lưu nhưng giữ nguyên thứ tự tốc độ giữa các thuật toán (Bảng~\ref{tab:runtime}).
 \end{itemize}
 
 \begin{table}[H]
@@ -77,17 +75,17 @@ Kết quả mới ghi vào \path{outputs/reproduction/}, không đè dữ liệu
 
 \section{Lỗi tái lập đã phát hiện và sửa}
 \begin{enumerate}
-  \item \textbf{Lệnh benchmark 2D dừng với lỗi} \texttt{Selected scenarios changed} trên mọi máy khác máy đã tạo dữ liệu, vì \texttt{run\_data.zip} lưu đường dẫn tuyệt đối của Windows. Bản sửa so sánh nội dung truy vấn và mã băm bản đồ, bỏ qua đường dẫn. Thuật toán và số liệu không đổi.
-  \item \textbf{Bộ kiểm chứng \texttt{SPSO} báo sai trên macOS} vì yêu cầu DEM sinh lại trùng từng bit. Bản sửa kiểm tra mã băm của DEM đã lưu và cho phép sai số tương đối $10^{-12}$ khi sinh lại.
-  \item \textbf{\texttt{README.md} không nêu phiên bản Python tối thiểu.} Mã cần Python 3.10 trở lên, trong khi \texttt{python3} mặc định của macOS là 3.9.
+  \item \textbf{Đường dẫn tuyệt đối trong \texttt{run\_data.zip}:} lệnh benchmark 2D báo lỗi \texttt{Selected scenarios changed} trên máy khác do tệp lưu đường dẫn Windows. Bản sửa chuyển sang so sánh nội dung truy vấn và mã băm bản đồ.
+  \item \textbf{Dung sai DEM khi kiểm chứng \texttt{SPSO} trên macOS:} bộ kiểm chứng cũ yêu cầu DEM sinh lại trùng từng bit nên báo lỗi giả trên macOS. Bản sửa kiểm tra mã băm của DEM đã lưu và nới sai số tương đối lên $10^{-12}$ khi sinh lại.
+  \item \textbf{Phiên bản Python tối thiểu:} \texttt{README.md} đã bổ sung yêu cầu Python $\ge 3.10$ (vì \texttt{python3} mặc định trên macOS là 3.9).
 \end{enumerate}
 
-\section{Phần chưa tái lập được}
-Hai script được nhắc ở Chương~\ref{ch:theory} chưa có trong repository: \texttt{verify\_tv1\_theory.py} (Bảng~\ref{tab:tv1-verify}) và \texttt{run\_thetastar\_report.py} (Bảng~\ref{tab:theta-vis}). Phép thử LOS bằng số hữu tỉ trên $554{,}132$ cặp điểm ở Mục 3.2 cũng chưa có script đi kèm. TV5 vì thế chỉ kiểm tra độc lập được các nhận định sau bằng \path{scripts/check_theory_claims.py}:
+\section{Kiểm tra bổ sung phần lý thuyết}
+Script kiểm chứng phần \texttt{A*} của TV1 đã được bổ sung vào kho mã nguồn tại \path{scripts/verify_tv1_theory.py} (Bảng~\ref{tab:tv1-verify}), cùng script sinh hình minh họa \path{scripts/generate_tv1_figures.py}. Riêng script \texttt{run\_thetastar\_report.py} (Bảng~\ref{tab:theta-vis}) và script kiểm tra $554{,}132$ cặp LOS bằng số hữu tỉ của TV2 chưa có trong repository. TV5 đã kiểm tra độc lập các nhận định chính bằng \path{scripts/check_theory_claims.py}:
 \begin{itemize}
-  \item \textbf{Phản ví dụ $5 \times 5$} trùng chính xác: \texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%.
-  \item \textbf{Tối ưu của \texttt{A*}:} \TheoryMatches/\TheoryQueries{} truy vấn trên 8 bản đồ khớp độ dài trong tệp \texttt{.scen}, với cùng dung sai như Bảng~\ref{tab:tv1-verify}.
-  \item \textbf{\texttt{Theta*} so với \texttt{A*}:} \TheoryLonger/\TheoryQueries{} truy vấn có đường \texttt{Theta*} dài hơn (Bảng~\ref{tab:theory-check}).
+  \item \textbf{Phản ví dụ $5 \times 5$:} trùng chính xác (\texttt{Theta*} dài \CexThetaLength, đoạn thẳng hợp lệ dài \CexStraight, chênh \CexGapPct\%).
+  \item \textbf{Tính tối ưu của \texttt{A*}:} \TheoryMatches/\TheoryQueries{} truy vấn trên 8 bản đồ $512 \times 512$ khớp tệp \texttt{.scen}.
+  \item \textbf{\texttt{Theta*} so với \texttt{A*}:} \TheoryLonger/\TheoryQueries{} truy vấn có đường \texttt{Theta*} dài hơn \texttt{A*} (Bảng~\ref{tab:theory-check}).
 \end{itemize}
 
 \begin{table}[H]
@@ -103,7 +101,7 @@ Hai script được nhắc ở Chương~\ref{ch:theory} chưa có trong reposito
 \section{Dữ liệu và sản phẩm bàn giao}
 \begin{itemize}
   \item Dữ liệu 2D MovingAI: \path{data/movingai/room/} và \path{data/movingai/random/}.
-  \item Kết quả Chương 5, trong thư mục \path{output/}: \path{benchmark_summary.csv}, \path{wilcoxon_pvalues.csv}, \path{run_data.zip} và \path{figures/}.
+  \item Kết quả Chương 5 (\path{output/}): \path{benchmark_summary.csv}, \path{wilcoxon_pvalues.csv}, \path{run_data.zip} và \path{figures/}.
   \item Dữ liệu và kết quả UAV 3D: \path{data/dem_3d/} và \path{results/spso_3d/} (\texttt{tuning}, \texttt{test}, \texttt{encoding}, \texttt{paper}).
   \item Hồ sơ kiểm định tái lập: \path{results/reproduction/}.
 \end{itemize}

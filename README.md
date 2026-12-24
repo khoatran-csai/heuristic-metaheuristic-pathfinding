@@ -67,6 +67,12 @@ python main.py --planner hybrid_aco --scen data/movingai/sample/sample_room.map.
 ```
 Add `--visualize` for an interactive Matplotlib window, or `--allow-corner-cutting` to toggle diagonal corner cutting.
 
+To re-run the empirical checks for the `A*` theoretical proofs (Table `tab:tv1-verify`) and regenerate Figures 1–2:
+```bash
+python scripts/verify_tv1_theory.py
+python scripts/generate_tv1_figures.py
+```
+
 ### 3.3. 2D Benchmark, Scaling, Profiling & Ablation (Member 4)
 See [HowToRun.md](HowToRun.md) for full details and options. From the repository root:
 ```bash
@@ -155,6 +161,8 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 │   ├── fetch_christmas_dem.py      # Verify the origin of the real DEM
 │   ├── reproduce_all.py            # One-command rerun of this README
 │   ├── compare_reproduction.py     # Run-by-run comparison with saved results
+│   ├── verify_tv1_theory.py        # Empirical checks for A* proofs on 8 MovingAI maps
+│   ├── generate_tv1_figures.py     # Generate Figures 1 & 2 for Chapters 2 and 4
 │   ├── check_theory_claims.py      # Independent check of the A*/Theta* claims
 │   └── build_spso_report.py        # Generate TV5 LaTeX tables from results
 ├── src/
