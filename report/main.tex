@@ -52,7 +52,6 @@
   linkcolor=black,
   urlcolor=blue,
   plainpages=false,
-  pdfpagelabels=true,
   pdftitle={Tìm đường trên lưới: Heuristic và Metaheuristic},
 }
 
@@ -60,6 +59,11 @@
 \graphicspath{{images/}}
 \newcommand{\canbosung}[2]{%
   \par\begingroup\color{gray}\small\textit{#1: #2}\par\endgroup}
+\makeatletter
+\providecommand{\beamer@sectionintoc}[5]{}
+\providecommand{\beamer@subsectionintoc}[6]{}
+\providecommand{\beamer@subsubsectionintoc}[7]{}
+\makeatother
 \input{thong_tin_nhom}
 
 \begin{document}

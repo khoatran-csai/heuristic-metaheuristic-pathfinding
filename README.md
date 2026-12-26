@@ -2,6 +2,9 @@
 
 Benchmarking framework for **CO5115 — Advanced Algorithms (HK261, HCMUT), Topic 4 — Group A\***, comparing deterministic graph search (`A*`, `Theta*`) against nature-inspired metaheuristics (`ACO`, `Hybrid A*-ACO`) on 2D MovingAI grids, with a 3D UAV trajectory planning extension (`SPSO-3D`) on Digital Elevation Models (DEM).
 
+- **Presentation Video:** [Drive](https://drive.google.com/file/d/1Yl9GmG9dSfL8aB-RfguApFi89ZA5ftBo/view?usp=sharing) / [YouTube](https://youtu.be/qV5KYgErACM)
+- **Repository:** [GitHub](https://github.com/khoatran-csai/heuristic-metaheuristic-pathfinding)
+
 ---
 
 ## 1. Environment Setup
