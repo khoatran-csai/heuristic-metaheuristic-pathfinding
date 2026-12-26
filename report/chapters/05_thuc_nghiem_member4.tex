@@ -15,7 +15,7 @@ A$^*$ dùng khoảng cách Octile trên lưới tám hướng và cấm cắt g�
 Để đối chiếu từng seed với dữ liệu của nhóm, benchmark và phép đo thời gian tới nghiệm đầu giữ bộ $(\alpha,\beta,\rho)=(1,4,0.3)$ đã được chốt trong \path{output/run_data.zip} của repo. Hai thuật toán dùng bốn kiến, sáu vòng lặp, tối đa 128 bước mỗi kiến, $q_0=0.2$ và $\tau\in[0.01,10]$. Khảo sát tham số được chạy lại độc lập trên tập hiệu chỉnh ở Mục~\ref{sec:m4-ablation}.
 
 \subsection{Môi trường và cách đọc số liệu}
-Các phép đo trong chương chạy tuần tự trên máy Intel Core i7-10700, RAM khả dụng cho hệ điều hành 15.85 GiB, Windows 11 Pro. Mã nguồn ở commit \texttt{d5fffb372e}. Các phiên bản dùng để đo gồm Python 3.13.12, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 và Matplotlib 3.11.2.
+Các phép đo trong chương chạy tuần tự trên máy Intel Core i7-10700, RAM khả dụng cho hệ điều hành 15.85 GiB, Windows 11 Pro. Các phiên bản dùng để đo gồm Python 3.13.12, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 và Matplotlib 3.11.2.
 
 Một lượt thành công phải trả về đường nối đúng hai đầu mút, qua các bước hoặc đoạn nhìn thẳng hợp lệ và có độ dài tính lại khớp với cost của planner. Độ dài là $C(P)=\sum_i\lVert p_i-p_{i-1}\rVert_2$. Mức chênh trên cùng truy vấn là $100(C(P)-C_{A^*})/C_{A^*}$. A$^*$ tối ưu trên tập cạnh tám hướng. Theta$^*$ có thể cho chênh lệch âm nhờ đi thẳng giữa các ô có tầm nhìn.
 
