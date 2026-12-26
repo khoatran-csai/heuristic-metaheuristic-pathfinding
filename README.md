@@ -92,11 +92,11 @@ The implementation and modeling differences from the reference paper are describ
 
 ```bash
 python main.py --planner spso_3d --terrain-seed 42 --seed 3 \
-  --save-result outputs/spso/run.json --save-plot outputs/spso/path.png
+  --save-result outputs/spso/run.json --save-plot outputs/spso/path.png --visualize
 pytest tests/test_terrain_3d.py tests/test_spso_uav3d.py -v
 ```
 
-`--terrain-seed` fixes the problem instance; `--seed` controls only the optimizer. Use `--terrain-size`, `--dem data/dem_3d/christmas_island.npy`, `--start-3d X Y Z`, and `--goal-3d X Y Z` to change the terrain/query. A `.npy` DEM uses resolution `1` and has no threat cylinders unless supplied through the Python environment API. `h_min`, `h_max`, `uav_diameter`, and `danger_distance` come from the `spso_3d` configuration. JSON stores nonfinite values as `null`; always check `success`. 3D figures show the inflated collision radius `R+D` and the danger boundary `R+D+S`; infinite cylinders are truncated only for display.
+`--visualize` opens a rotatable 3D window, and the command returns once that window is closed; omit it on a machine without a display. `--terrain-seed` fixes the problem instance; `--seed` controls only the optimizer. Use `--terrain-size`, `--dem data/dem_3d/christmas_island.npy`, `--start-3d X Y Z`, and `--goal-3d X Y Z` to change the terrain/query. A `.npy` DEM uses resolution `1` and has no threat cylinders unless supplied through the Python environment API. `h_min`, `h_max`, `uav_diameter`, and `danger_distance` come from the `spso_3d` configuration. JSON stores nonfinite values as `null`; always check `success`. 3D figures show the inflated collision radius `R+D` and the danger boundary `R+D+S`; infinite cylinders are truncated only for display.
 
 #### Independent SPSO Experiment Pipeline
 `configs/spso_experiments.yaml` fixes three test terrains (101–103), 30 optimizer seeds (0–29), and three variants (`baseline`, `uniform_init`, `low_inertia`). Each variant uses `20 particles × (60 iterations + initialization) = 1,220` objective evaluations per run. The separate tuning terrains are `901` and `902`. No configuration is selected using held-out test results.
